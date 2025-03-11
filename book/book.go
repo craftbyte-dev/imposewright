@@ -16,10 +16,27 @@ const (
 	// Gathered signatures are stacked one after another, then sewn or
 	// glued at the spine: perfect binding, section sewing.
 	Gathered Binding = iota
+	// Nested signatures are put one inside another and stitched through
+	// the fold: saddle stitching. The first signature is the outside one.
+	Nested
 )
 
 func (b Binding) String() string {
+	if b == Nested {
+		return "nested"
+	}
 	return "gathered"
+}
+
+// ParseBinding reads a binding by any of the names the bindery uses.
+func ParseBinding(text string) (Binding, error) {
+	switch strings.ToLower(strings.TrimSpace(text)) {
+	case "gathered", "perfect", "perfect-bound", "sewn", "section-sewn", "pur":
+		return Gathered, nil
+	case "nested", "saddle", "saddle-stitch", "saddle-stitched", "inset", "loop-stitch":
+		return Nested, nil
+	}
+	return 0, fmt.Errorf("binding %q: want perfect, sewn or saddle-stitch", text)
 }
 
 // Signature is one folded sheet of the book.
@@ -70,7 +87,7 @@ func New(pages int, scheme fold.Scheme, binding Binding) (*Plan, error) {
 	if pages < 1 {
 		return nil, fmt.Errorf("a book needs at least one page, got %d", pages)
 	}
-	if binding != Gathered {
+	if binding != Gathered && binding != Nested {
 		return nil, fmt.Errorf("unknown binding %d", binding)
 	}
 	layout, err := fold.Fold(scheme)
@@ -83,13 +100,38 @@ func New(pages int, scheme fold.Scheme, binding Binding) (*Plan, error) {
 	for i := 0; i < count; i++ {
 		sig := Signature{Index: i, Layout: layout, Pages: make([]int, per)}
 		for j := range sig.Pages {
-			if p := i*per + j + 1; p <= pages {
+			if p := slot(binding, count, per, i, j); p <= pages {
 				sig.Pages[j] = p
 			}
 		}
 		plan.Signatures = append(plan.Signatures, sig)
 	}
 	return plan, nil
+}
+
+// slot is the position in the finished book, counting from 1, of page j
+// (from 0) of signature i, before blanks are taken out.
+func slot(binding Binding, count, per, i, j int) int {
+	if binding == Gathered {
+		return i*per + j + 1
+	}
+	// A nested signature holds a run of pages from the front of the book
+	// and the matching run from the back, and wraps every signature that
+	// comes after it.
+	half := per / 2
+	if j < half {
+		return i*half + j + 1
+	}
+	return count*per - (i+1)*half + (j - half) + 1
+}
+
+// Total is the number of page positions in the plan, blanks included.
+func (p *Plan) Total() int {
+	n := 0
+	for _, s := range p.Signatures {
+		n += len(s.Pages)
+	}
+	return n
 }
 
 // Blanks is the number of blank pages the plan adds.
