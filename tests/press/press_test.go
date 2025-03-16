@@ -55,7 +55,7 @@ func near(a, b press.Rect) bool {
 }
 
 func TestOctavoOnSRA2(t *testing.T) {
-	imp, err := press.Sheetwise(plan(t, 16, "octavo", book.Gathered), a5OnSRA2())
+	imp, err := press.Impose(plan(t, 16, "octavo", book.Gathered), a5OnSRA2(), press.Sheetwise)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -102,7 +102,7 @@ func TestBackRegistersWithFront(t *testing.T) {
 		spec := a5OnSRA2()
 		spec.Sheet = units.Size{Width: 720, Height: 1020}
 		spec.Allowances.Spine = 3
-		imp, err := press.Sheetwise(plan(t, 32, name, book.Gathered), spec)
+		imp, err := press.Impose(plan(t, 32, name, book.Gathered), spec, press.Sheetwise)
 		if err != nil {
 			t.Fatalf("%s: %v", name, err)
 		}
@@ -131,7 +131,7 @@ func TestSpineGrindWidensTheCells(t *testing.T) {
 	spec := a5OnSRA2()
 	spec.Sheet = units.Size{Width: 720, Height: 450}
 	spec.Allowances.Spine = 3
-	imp, err := press.Sheetwise(plan(t, 16, "octavo", book.Gathered), spec)
+	imp, err := press.Impose(plan(t, 16, "octavo", book.Gathered), spec, press.Sheetwise)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -148,7 +148,7 @@ func TestSpineGrindWidensTheCells(t *testing.T) {
 }
 
 func TestBleedStopsAtASewnSpine(t *testing.T) {
-	imp, _ := press.Sheetwise(plan(t, 16, "octavo", book.Gathered), a5OnSRA2())
+	imp, _ := press.Impose(plan(t, 16, "octavo", book.Gathered), a5OnSRA2(), press.Sheetwise)
 	one := cell(t, imp.Plates[1], 1)
 	if one.Spine != fold.Left {
 		t.Fatalf("page 1 is a recto, spine on the left, got %v", one.Spine)
@@ -160,7 +160,7 @@ func TestBleedStopsAtASewnSpine(t *testing.T) {
 }
 
 func TestBlankPagesStillHaveCells(t *testing.T) {
-	imp, err := press.Sheetwise(plan(t, 12, "octavo", book.Gathered), a5OnSRA2())
+	imp, err := press.Impose(plan(t, 12, "octavo", book.Gathered), a5OnSRA2(), press.Sheetwise)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -183,7 +183,7 @@ func TestBlankPagesStillHaveCells(t *testing.T) {
 func TestTooBigForTheSheet(t *testing.T) {
 	spec := a5OnSRA2()
 	spec.Gripper = 20
-	_, err := press.Sheetwise(plan(t, 16, "octavo", book.Gathered), spec)
+	_, err := press.Impose(plan(t, 16, "octavo", book.Gathered), spec, press.Sheetwise)
 	if err == nil || !strings.Contains(err.Error(), "printable") {
 		t.Fatalf("an 8mm shortfall over the gripper should be refused, got %v", err)
 	}
@@ -192,12 +192,12 @@ func TestTooBigForTheSheet(t *testing.T) {
 func TestGrainWarnings(t *testing.T) {
 	spec := a5OnSRA2()
 	spec.Grain = paper.GrainAlongWidth
-	imp, _ := press.Sheetwise(plan(t, 16, "octavo", book.Gathered), spec)
+	imp, _ := press.Impose(plan(t, 16, "octavo", book.Gathered), spec, press.Sheetwise)
 	if len(imp.Warnings) != 1 || !strings.Contains(imp.Warnings[0], "across the spine") {
 		t.Errorf("warnings = %v", imp.Warnings)
 	}
 	spec.Grain = paper.GrainUnknown
-	imp, _ = press.Sheetwise(plan(t, 16, "octavo", book.Gathered), spec)
+	imp, _ = press.Impose(plan(t, 16, "octavo", book.Gathered), spec, press.Sheetwise)
 	if len(imp.Warnings) != 1 || !strings.Contains(imp.Warnings[0], "not given") {
 		t.Errorf("warnings = %v", imp.Warnings)
 	}
@@ -218,11 +218,11 @@ func TestSpecValidate(t *testing.T) {
 		if err == nil || !strings.Contains(err.Error(), want) {
 			t.Errorf("Validate = %v, want %q", err, want)
 		}
-		if _, err := press.Sheetwise(plan(t, 16, "octavo", book.Gathered), spec); err == nil {
+		if _, err := press.Impose(plan(t, 16, "octavo", book.Gathered), spec, press.Sheetwise); err == nil {
 			t.Errorf("Sheetwise should refuse a spec that fails with %q", want)
 		}
 	}
-	if _, err := press.Sheetwise(&book.Plan{}, a5OnSRA2()); err == nil {
+	if _, err := press.Impose(&book.Plan{}, a5OnSRA2(), press.Sheetwise); err == nil {
 		t.Error("an empty plan should be refused")
 	}
 }
