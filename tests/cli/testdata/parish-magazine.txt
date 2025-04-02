@@ -1,0 +1,31 @@
+St Aldhelm Parish Magazine, Lent
+  14 pages, 210x297mm trimmed, saddle stitched
+  4 signatures of 4 (folio, 2x1 V), 2 blank pages
+  sheet 450x320mm, grain along the height, sheetwise, 8 plates
+  block 426x303mm, bleed 3mm, gripper 10mm
+  trims head 3mm, foot 3mm, face 3mm, spine 0mm
+  text block 0.813mm thick on the stock at 0.102mm a leaf
+
+signature A, pages 1-2
+  outer (back)
+     .    1
+  inner (front)
+     2    .
+
+signature B, pages 3-4, 13-14
+  outer (back)
+    14    3
+  inner (front)
+     4   13
+
+signature C, pages 5-6, 11-12
+  outer (back)
+    12    5
+  inner (front)
+     6   11
+
+signature D, pages 7-10
+  outer (back)
+    10    7
+  inner (front)
+     8    9

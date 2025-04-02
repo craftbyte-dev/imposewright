@@ -1,0 +1,47 @@
+folio, 4 pages, folded 2x1 V
+outer forme (back)
+  4   1
+inner forme (front)
+  2   3
+
+quarto, 8 pages, folded 2x2 HV
+outer forme (back)
+  5^  4^
+  8   1
+inner forme (front)
+  3^  6^
+  2   7
+
+8pp-parallel, 8 pages, folded 4x1 VV
+outer forme (back)
+  4   5   8   1
+inner forme (front)
+  2   7   6   3
+
+octavo, 16 pages, folded 4x2 VHV
+outer forme (back)
+   5^  12^   9^   8^
+   4   13   16    1
+inner forme (front)
+   7^  10^  11^   6^
+   2   15   14    3
+
+16pp-parallel, 16 pages, folded 4x2 HVV
+outer forme (back)
+   5^  12^  13^   4^
+   8    9   16    1
+inner forme (front)
+   3^  14^  11^   6^
+   2   15   10    7
+
+sixteenmo, 32 pages, folded 4x4 HVHV
+outer forme (back)
+   5^  28^  29^   4^
+  12   21   20   13
+   9^  24^  17^  16^
+   8   25   32    1
+inner forme (front)
+   3^  30^  27^   6^
+  14   19   22   11
+  15^  18^  23^  10^
+   2   31   26    7

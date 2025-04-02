@@ -1,0 +1,129 @@
+package cli_test
+
+import (
+	"bytes"
+	"flag"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+
+	"github.com/craftbyte-dev/imposewright/cli"
+)
+
+var update = flag.Bool("update", false, "rewrite the golden files from the current output")
+
+type result struct {
+	code           int
+	stdout, stderr string
+}
+
+func run(stdin string, args ...string) result {
+	var out, errOut bytes.Buffer
+	code := cli.Run(args, strings.NewReader(stdin), &out, &errOut)
+	return result{code, out.String(), errOut.String()}
+}
+
+func golden(t *testing.T, name, got string) {
+	t.Helper()
+	path := filepath.Join("testdata", name)
+	if *update {
+		if err := os.WriteFile(path, []byte(got), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		return
+	}
+	want, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatalf("%v (run the tests with -update to create it)", err)
+	}
+	if got != string(want) {
+		t.Errorf("output differs from %s:\n--- got\n%s\n--- want\n%s", path, got, want)
+	}
+}
+
+func ticket(name string) string {
+	return filepath.Join("testdata", name+".json")
+}
+
+func TestPlanGolden(t *testing.T) {
+	for _, name := range []string{"hedgerows", "parish-magazine", "pocket-guide"} {
+		t.Run(name, func(t *testing.T) {
+			r := run("", "plan", ticket(name))
+			if r.code != cli.OK || r.stderr != "" {
+				t.Fatalf("exit %d: %s", r.code, r.stderr)
+			}
+			golden(t, name+".txt", r.stdout)
+		})
+	}
+}
+
+func TestPlanReadsStandardInput(t *testing.T) {
+	data, err := os.ReadFile(ticket("pocket-guide"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	fromFile := run("", "plan", ticket("pocket-guide"))
+	fromStdin := run(string(data), "plan", "-")
+	if fromStdin.code != cli.OK || fromStdin.stdout != fromFile.stdout {
+		t.Errorf("stdin gave exit %d and different output:\n%s", fromStdin.code, fromStdin.stderr)
+	}
+	broken := run("{", "plan", "-")
+	if broken.code != cli.Usage || !strings.Contains(broken.stderr, "stdin:1:2:") {
+		t.Errorf("a broken ticket on stdin: exit %d, %q", broken.code, broken.stderr)
+	}
+}
+
+func TestSchemesGolden(t *testing.T) {
+	r := run("", "schemes")
+	if r.code != cli.OK {
+		t.Fatalf("exit %d: %s", r.code, r.stderr)
+	}
+	golden(t, "schemes.txt", r.stdout)
+}
+
+func TestExitStatuses(t *testing.T) {
+	cases := []struct {
+		args   []string
+		code   int
+		stderr string
+	}{
+		{nil, cli.Usage, "usage: imposewright"},
+		{[]string{"juggle"}, cli.Usage, `unknown command "juggle"`},
+		{[]string{"plan"}, cli.Usage, "give one ticket file"},
+		{[]string{"plan", "a.json", "b.json"}, cli.Usage, "give one ticket file"},
+		{[]string{"plan", "-colour", ticket("hedgerows")}, cli.Usage, "flag provided but not defined"},
+		{[]string{"plan", ticket("nowhere")}, cli.Usage, "no ticket at"},
+		{[]string{"plan", ticket("broken")}, cli.Usage, "broken.json:4:3: invalid character"},
+		{[]string{"plan", ticket("too-big")}, cli.Failed, "only 320x440mm is printable"},
+		{[]string{"plan", "testdata"}, cli.Usage, "testdata"},
+		{[]string{"schemes", "extra"}, cli.Usage, "takes no arguments"},
+	}
+	for _, c := range cases {
+		r := run("", c.args...)
+		if r.code != c.code {
+			t.Errorf("%v: exit %d, want %d (%s)", c.args, r.code, c.code, r.stderr)
+		}
+		if !strings.Contains(r.stderr, c.stderr) {
+			t.Errorf("%v: stderr %q does not mention %q", c.args, r.stderr, c.stderr)
+		}
+		if r.stdout != "" {
+			t.Errorf("%v: a failure should print nothing to stdout, got %q", c.args, r.stdout)
+		}
+	}
+}
+
+func TestVersionAndHelp(t *testing.T) {
+	for _, arg := range []string{"version", "--version"} {
+		r := run("", arg)
+		if r.code != cli.OK || r.stdout != "imposewright "+cli.Version+"\n" {
+			t.Errorf("%s: %d %q", arg, r.code, r.stdout)
+		}
+	}
+	for _, arg := range []string{"help", "-h", "--help"} {
+		r := run("", arg)
+		if r.code != cli.OK || !strings.HasPrefix(r.stdout, "usage:") {
+			t.Errorf("%s: %d %q", arg, r.code, r.stdout)
+		}
+	}
+}

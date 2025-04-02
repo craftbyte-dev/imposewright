@@ -118,7 +118,7 @@ func TestStockForms(t *testing.T) {
 
 func TestBrokenJSONIsPlaced(t *testing.T) {
 	cases := map[string]string{
-		"{\n  \"pages\": 16,\n  \"trim\": \"A5\",\n  \"sheet\": \"SRA2\",,\n}": "ticket.json:4:20: invalid character ','",
+		"{\n  \"pages\": 16,\n  \"trim\": \"A5\",\n  \"sheet\": \"SRA2\",,\n}": "ticket.json:4:19: invalid character ','",
 		"{\n  \"pages\": \"many\"\n}":                                          "ticket.json:2:18: pages: want int, got a JSON string",
 		"{\n  \"pages\": 16,\n  \"colour\": \"cmyk\"\n}":                       `ticket.json:3:3: there is no field called "colour"`,
 		"":               "ticket.json:1:1: the file is empty",

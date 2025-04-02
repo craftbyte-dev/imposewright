@@ -155,7 +155,8 @@ func decodeError(name string, data []byte, dec *json.Decoder, err error) error {
 	field := ""
 	switch {
 	case errors.As(err, &syntax):
-		offset = syntax.Offset
+		// The offset counts the byte that broke the syntax as read.
+		offset = max(syntax.Offset-1, 0)
 		err = errors.New(syntax.Error())
 	case errors.As(err, &typ):
 		offset = typ.Offset
