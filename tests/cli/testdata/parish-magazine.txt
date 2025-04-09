@@ -5,26 +5,27 @@ St Aldhelm Parish Magazine, Lent
   block 426x303mm, bleed 3mm, gripper 10mm
   trims head 3mm, foot 3mm, face 3mm, spine 0mm
   text block 0.813mm thick on the stock at 0.102mm a leaf
+  creep 0.102mm a signature, 0.305mm at the centre
 
-signature A, pages 1-2
+signature A, pages 1-2, moved 0mm to the spine
   outer (back)
      .    1
   inner (front)
      2    .
 
-signature B, pages 3-4, 13-14
+signature B, pages 3-4, 13-14, moved 0.102mm to the spine
   outer (back)
     14    3
   inner (front)
      4   13
 
-signature C, pages 5-6, 11-12
+signature C, pages 5-6, 11-12, moved 0.203mm to the spine
   outer (back)
     12    5
   inner (front)
      6   11
 
-signature D, pages 7-10
+signature D, pages 7-10, moved 0.305mm to the spine
   outer (back)
     10    7
   inner (front)

@@ -33,6 +33,11 @@ type Spec struct {
 	// Gripper is the strip along the gripper edge the press holds and
 	// cannot print.
 	Gripper units.Length
+	// Creep is how far each nested signature's pages push out at the
+	// fore edge beyond the signature wrapped round them. On a saddle
+	// stitched plan the pages of the signature at depth d are moved
+	// d times this far towards the spine to make up for it.
+	Creep units.Length
 }
 
 // Validate reports a spec that cannot work whatever the imposition.
@@ -44,9 +49,9 @@ func (s Spec) Validate() error {
 		return fmt.Errorf("the page needs a trimmed size")
 	}
 	a := s.Allowances
-	for _, v := range []units.Length{a.Head, a.Foot, a.Face, a.Spine, s.Bleed, s.Gripper} {
+	for _, v := range []units.Length{a.Head, a.Foot, a.Face, a.Spine, s.Bleed, s.Gripper, s.Creep} {
 		if v < 0 {
-			return fmt.Errorf("allowances, bleed and gripper cannot be negative")
+			return fmt.Errorf("allowances, bleed, gripper and creep cannot be negative")
 		}
 	}
 	for name, v := range map[string]units.Length{"head": a.Head, "foot": a.Foot, "face": a.Face} {
@@ -77,8 +82,14 @@ type Cell struct {
 	// Box is the page with all its allowances: the share of the sheet it
 	// takes up.
 	Box Rect
-	// Trim is the finished page; Bleed is the trim grown by the bleed.
-	Trim, Bleed Rect
+	// Trim is where the folds put the finished page.
+	Trim Rect
+	// Content is where the page itself is printed: the trim, moved
+	// towards the spine by Creep.
+	Content Rect
+	// Bleed is the content grown by the bleed.
+	Bleed Rect
+	Creep units.Length
 }
 
 // Plate is one side of one press sheet.
@@ -178,8 +189,12 @@ func Impose(plan *book.Plan, spec Spec, method Method) (*Imposition, error) {
 	}
 	imp.Block = geo.block
 	for _, sig := range plan.Signatures {
-		front := Plate{Signature: sig.Index, Side: fold.Front, Cells: cells(sig, fold.Front, geo, spec)}
-		back := Plate{Signature: sig.Index, Side: fold.Back, Cells: cells(sig, fold.Back, geo, spec)}
+		creep := units.Length(0)
+		if plan.Binding == book.Nested {
+			creep = spec.Creep * units.Length(sig.Index)
+		}
+		front := Plate{Signature: sig.Index, Side: fold.Front, Cells: cells(sig, fold.Front, geo, spec, creep)}
+		back := Plate{Signature: sig.Index, Side: fold.Back, Cells: cells(sig, fold.Back, geo, spec, creep)}
 		switch method {
 		case Sheetwise:
 			imp.Plates = append(imp.Plates, front, back)
@@ -275,7 +290,7 @@ func ends(p fold.Placement, a Allowances) [2]units.Length {
 // cells places the pages of one side of the signature. The back is the
 // front's paper seen from behind, so its boxes are the front's mirrored
 // across the whole sheet.
-func cells(sig book.Signature, side fold.Side, geo geometry, spec Spec) []Cell {
+func cells(sig book.Signature, side fold.Side, geo geometry, spec Spec, creep units.Length) []Cell {
 	var out []Cell
 	for _, pl := range sig.Layout.Placements {
 		if pl.Side != side {
@@ -292,6 +307,12 @@ func cells(sig book.Signature, side fold.Side, geo geometry, spec Spec) []Cell {
 		lr := sides(pl, spec.Allowances)
 		tb := ends(pl, spec.Allowances)
 		trim := Rect{X: box.X + lr[0], Y: box.Y + tb[0], W: spec.Trim.Width, H: spec.Trim.Height}
+		content := trim
+		if pl.Spine() == fold.Left {
+			content.X -= creep
+		} else {
+			content.X += creep
+		}
 		out = append(out, Cell{
 			Page:          sig.Pages[pl.Page-1],
 			SignaturePage: pl.Page,
@@ -303,7 +324,9 @@ func cells(sig book.Signature, side fold.Side, geo geometry, spec Spec) []Cell {
 			Head:          pl.Head(),
 			Box:           box,
 			Trim:          trim,
-			Bleed:         bleed(trim, pl, spec),
+			Content:       content,
+			Bleed:         bleed(content, pl, spec),
+			Creep:         creep,
 		})
 	}
 	return out
@@ -316,7 +339,7 @@ func tumble(c Cell, sheet units.Size) Cell {
 	turn := func(r Rect) Rect {
 		return Rect{X: sheet.Width - r.X - r.W, Y: sheet.Height - r.Y - r.H, W: r.W, H: r.H}
 	}
-	c.Box, c.Trim, c.Bleed = turn(c.Box), turn(c.Trim), turn(c.Bleed)
+	c.Box, c.Trim, c.Content, c.Bleed = turn(c.Box), turn(c.Trim), turn(c.Content), turn(c.Bleed)
 	c.Turned = !c.Turned
 	c.Spine, c.Head = opposite(c.Spine), opposite(c.Head)
 	return c
@@ -334,10 +357,10 @@ func opposite(e fold.Edge) fold.Edge {
 	return fold.Top
 }
 
-// bleed grows the trim by the bleed on every edge except the spine, where
+// bleed grows the page by the bleed on every edge except the spine, where
 // the page runs on into the page across the fold and only the milled
 // strip, if any, is there to bleed into.
-func bleed(trim Rect, p fold.Placement, spec Spec) Rect {
+func bleed(page Rect, p fold.Placement, spec Spec) Rect {
 	b := spec.Bleed
 	spine := min(b, spec.Allowances.Spine)
 	left, right := b, b
@@ -346,7 +369,7 @@ func bleed(trim Rect, p fold.Placement, spec Spec) Rect {
 	} else {
 		right = spine
 	}
-	return Rect{X: trim.X - left, Y: trim.Y - b, W: trim.W + left + right, H: trim.H + 2*b}
+	return Rect{X: page.X - left, Y: page.Y - b, W: page.W + left + right, H: page.H + 2*b}
 }
 
 // Every built in scheme ends on a vertical fold, so the spines run up and

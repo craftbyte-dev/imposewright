@@ -13,6 +13,7 @@ import (
 	"github.com/craftbyte-dev/imposewright/fold"
 	"github.com/craftbyte-dev/imposewright/job"
 	"github.com/craftbyte-dev/imposewright/press"
+	"github.com/craftbyte-dev/imposewright/units"
 )
 
 // Text writes the plan as the job sheet the press room works from: a
@@ -47,8 +48,17 @@ func Text(w io.Writer, j *job.Job, plan *book.Plan, imp *press.Imposition) error
 			j.Stock.Thickness(plan.Total()), name, j.Stock.Caliper)
 	}
 
+	if spec.Creep > 0 && plan.Binding == book.Nested {
+		centre := spec.Creep * units.Length(len(plan.Signatures)-1)
+		fmt.Fprintf(&b, "  creep %v a signature, %v at the centre\n", spec.Creep, centre)
+	}
+
 	for _, sig := range plan.Signatures {
-		fmt.Fprintf(&b, "\nsignature %s, pages %s\n", sig.Mark(), Ranges(sig.Pages))
+		fmt.Fprintf(&b, "\nsignature %s, pages %s", sig.Mark(), Ranges(sig.Pages))
+		if spec.Creep > 0 && plan.Binding == book.Nested {
+			fmt.Fprintf(&b, ", moved %v to the spine", spec.Creep*units.Length(sig.Index))
+		}
+		b.WriteString("\n")
 		outer := sig.Layout.Page(1).Side
 		for _, side := range []fold.Side{outer, outer.Other()} {
 			label := "inner"

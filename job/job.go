@@ -43,7 +43,13 @@ type Job struct {
 	// Stock is the paper, with a zero caliper when the ticket does not
 	// say.
 	Stock paper.Stock
+	// Warnings are about the job rather than any one sheet.
+	Warnings []string
 }
+
+// SaddleLimit is the thickness above which saddle stitching starts to go
+// wrong: the stitches pull through and the centre pages creep too far.
+const SaddleLimit units.Length = 5
 
 // Defaults the trade uses when a ticket leaves them out.
 const (
@@ -82,6 +88,7 @@ type ticket struct {
 	Grain   string `json:"grain"`
 	Bleed   *value `json:"bleed"`
 	Gripper *value `json:"gripper"`
+	Creep   *value `json:"creep"`
 	Trims   struct {
 		Head  *value `json:"head"`
 		Foot  *value `json:"foot"`
@@ -303,7 +310,56 @@ func resolve(t *ticket) (*Job, error) {
 			return nil, err
 		}
 	}
+	if err := j.creep(t.Creep); err != nil {
+		return nil, err
+	}
 	return j, nil
+}
+
+// creep sets how far each nested signature is moved towards the spine.
+// "auto", the default, works it out from the stock: every signature
+// wrapped round another adds one leaf of paper for each sheet thickness
+// at its spine fold. A length is the total at the centre of the book.
+func (j *Job) creep(raw *value) error {
+	mode := "auto"
+	if raw != nil {
+		var text string
+		if json.Unmarshal(*raw, &text) == nil && (text == "auto" || text == "none") {
+			mode = text
+		} else {
+			mode = "length"
+		}
+	}
+	if j.Binding != book.Nested {
+		if mode == "length" {
+			return bad("creep", errors.New("creep only applies to saddle stitched work"))
+		}
+		return nil
+	}
+	per := j.Scheme.Pages()
+	nested := (j.Pages + per - 1) / per
+	switch mode {
+	case "none":
+		return nil
+	case "length":
+		total, err := length(*raw)
+		if err != nil {
+			return bad("creep", err)
+		}
+		if nested > 1 {
+			j.Spec.Creep = total / units.Length(nested-1)
+		}
+		return nil
+	}
+	if j.Stock.Caliper <= 0 {
+		j.Warnings = append(j.Warnings, "no stock caliper is given, so the saddle stitched pages are not moved to allow for creep")
+		return nil
+	}
+	j.Spec.Creep = units.Length(per/4) * j.Stock.Caliper
+	if thick := j.Stock.Thickness(nested * per); thick > SaddleLimit {
+		j.Warnings = append(j.Warnings, fmt.Sprintf("the book is %v thick; saddle stitching is usually kept under %v", thick, SaddleLimit))
+	}
+	return nil
 }
 
 func isPerfect(binding string) bool {
@@ -362,5 +418,6 @@ func (j *Job) Impose() (*book.Plan, *press.Imposition, error) {
 	if err != nil {
 		return nil, nil, err
 	}
+	imp.Warnings = append(imp.Warnings, j.Warnings...)
 	return plan, imp, nil
 }
