@@ -7,10 +7,13 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"strconv"
 	"strings"
 
+	"github.com/craftbyte-dev/imposewright/book"
 	"github.com/craftbyte-dev/imposewright/fold"
 	"github.com/craftbyte-dev/imposewright/job"
+	"github.com/craftbyte-dev/imposewright/press"
 	"github.com/craftbyte-dev/imposewright/render"
 )
 
@@ -31,6 +34,8 @@ const usage = `usage: imposewright <command> [arguments]
 
 commands:
   plan <ticket.json>   lay the job out and print the job sheet
+  plate [-signature A] [-side front|back] [-o file.svg] <ticket.json>
+                       draw one plate as an SVG proof
   schemes              list the folding schemes with their charts
   version              print the version
 
@@ -47,6 +52,8 @@ func Run(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 	switch cmd {
 	case "plan":
 		return plan(rest, stdin, stdout, stderr)
+	case "plate":
+		return plate(rest, stdin, stdout, stderr)
 	case "schemes":
 		return schemes(rest, stdout, stderr)
 	case "version", "--version", "-version":
@@ -85,6 +92,86 @@ func plan(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 		return Failed
 	}
 	return OK
+}
+
+func plate(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
+	fs := flag.NewFlagSet("plate", flag.ContinueOnError)
+	fs.SetOutput(stderr)
+	sigText := fs.String("signature", "A", "the signature, by its letter or its number from 1")
+	sideText := fs.String("side", "front", "the side of the sheet for sheetwise work: front or back")
+	out := fs.String("o", "", "write the SVG to this file instead of standard output")
+	if err := fs.Parse(args); err != nil {
+		return Usage
+	}
+	if fs.NArg() != 1 {
+		fmt.Fprintln(stderr, "imposewright plate: give one ticket file")
+		return Usage
+	}
+	j, err := readTicket(fs.Arg(0), stdin)
+	if err != nil {
+		fmt.Fprintln(stderr, "imposewright:", err)
+		return Usage
+	}
+	p, imp, err := j.Impose()
+	if err != nil {
+		fmt.Fprintln(stderr, "imposewright:", err)
+		return Failed
+	}
+	index, err := signatureIndex(*sigText, len(p.Signatures))
+	if err != nil {
+		fmt.Fprintln(stderr, "imposewright plate:", err)
+		return Usage
+	}
+	var side fold.Side
+	switch strings.ToLower(*sideText) {
+	case "front":
+		side = fold.Front
+	case "back":
+		side = fold.Back
+	default:
+		fmt.Fprintf(stderr, "imposewright plate: side %q: want front or back\n", *sideText)
+		return Usage
+	}
+	var chosen *press.Plate
+	for i := range imp.Plates {
+		pl := &imp.Plates[i]
+		if pl.Signature == index && (imp.Method != press.Sheetwise || pl.Side == side) {
+			chosen = pl
+			break
+		}
+	}
+	w := stdout
+	if *out != "" {
+		f, err := os.Create(*out)
+		if err != nil {
+			fmt.Fprintln(stderr, "imposewright:", err)
+			return Failed
+		}
+		defer f.Close()
+		w = f
+	}
+	if err := render.SVG(w, j.Title, imp, *chosen); err != nil {
+		fmt.Fprintln(stderr, "imposewright:", err)
+		return Failed
+	}
+	return OK
+}
+
+// signatureIndex reads a signature by its letter, such as "C" or "aa", or
+// by its number counting from 1.
+func signatureIndex(text string, count int) (int, error) {
+	if n, err := strconv.Atoi(text); err == nil {
+		if n < 1 || n > count {
+			return 0, fmt.Errorf("signature %d: the book has %d", n, count)
+		}
+		return n - 1, nil
+	}
+	for i := 0; i < count; i++ {
+		if book.Mark(i) == strings.ToUpper(text) {
+			return i, nil
+		}
+	}
+	return 0, fmt.Errorf("signature %q: the book's signatures run from A to %s", text, book.Mark(count-1))
 }
 
 func readTicket(name string, stdin io.Reader) (*job.Job, error) {
