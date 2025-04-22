@@ -104,36 +104,8 @@ func (s Scheme) String() string {
 // Validate reports why the folds cannot fold the grid down to one cell
 // with the spine on a vertical fold.
 func (s Scheme) Validate() error {
-	if s.Across < 1 || s.Down < 1 {
-		return fmt.Errorf("scheme %s: the sheet needs at least one cell each way", s)
-	}
-	if len(s.Folds) == 0 {
-		return fmt.Errorf("scheme %s: a signature needs at least one fold", s)
-	}
-	w, h := s.Across, s.Down
-	for i, f := range s.Folds {
-		switch f {
-		case Vertical:
-			if w%2 != 0 {
-				return fmt.Errorf("scheme %s: fold %d halves %d columns", s, i+1, w)
-			}
-			w /= 2
-		case Horizontal:
-			if h%2 != 0 {
-				return fmt.Errorf("scheme %s: fold %d halves %d rows", s, i+1, h)
-			}
-			h /= 2
-		default:
-			return fmt.Errorf("scheme %s: fold %d has no direction", s, i+1)
-		}
-	}
-	if w != 1 || h != 1 {
-		return fmt.Errorf("scheme %s: the folds leave %dx%d cells, not one", s, w, h)
-	}
-	if s.Folds[len(s.Folds)-1] != Vertical {
-		return fmt.Errorf("scheme %s: the last fold makes the spine and must be vertical", s)
-	}
-	return nil
+	_, err := simulate(s)
+	return err
 }
 
 // Placement says where one page goes.
@@ -198,93 +170,18 @@ func (l Layout) Grid(side Side) [][]int {
 	return grid
 }
 
-// layer is one cell of the sheet somewhere in the folded pile.
-type layer struct {
-	col, row int
-	// flipX and flipY count, mod 2, how often the cell has been
-	// reflected left and right, and head and foot.
-	flipX, flipY bool
-}
-
-// up is the side of the sheet facing up in the pile.
-func (c layer) up() Side {
-	if c.flipX != c.flipY {
-		return Back
-	}
-	return Front
-}
-
 // Fold folds the scheme and returns its layout.
 func Fold(s Scheme) (Layout, error) {
-	if err := s.Validate(); err != nil {
+	top, err := simulate(s)
+	if err != nil {
 		return Layout{}, err
 	}
-	w, h := s.Across, s.Down
-	// piles[row][col] lists the layers bottom first.
-	piles := make([][][]layer, h)
-	for r := range piles {
-		piles[r] = make([][]layer, w)
-		for c := range piles[r] {
-			piles[r][c] = []layer{{col: c, row: r}}
-		}
-	}
-	for _, f := range s.Folds {
-		switch f {
-		case Vertical:
-			half := w / 2
-			for r := 0; r < h; r++ {
-				for c := half; c < w; c++ {
-					onto := w - 1 - c
-					piles[r][onto] = append(piles[r][onto], turnOver(piles[r][c], true)...)
-				}
-				piles[r] = piles[r][:half]
-			}
-			w = half
-		case Horizontal:
-			half := h / 2
-			for r := 0; r < half; r++ {
-				onto := h - 1 - r
-				for c := 0; c < w; c++ {
-					piles[onto][c] = append(piles[onto][c], turnOver(piles[r][c], false)...)
-				}
-			}
-			piles = piles[half:]
-			h = half
-		}
-	}
-	// The last fold was vertical, so the fold is on the right of the
-	// pile. Turn the whole pile over so the spine is on the left, the way
-	// a book is picked up.
-	pile := turnOver(piles[0][0], true)
-
-	n := len(pile)
+	n := len(top)
 	places := make([]Placement, 0, 2*n)
 	for k := 0; k < n; k++ {
-		c := pile[n-1-k]
+		c := top[n-1-k]
 		face := c.up()
-		places = append(places, place(s, c, 2*k+1, face), place(s, c, 2*k+2, face.Other()))
+		places = append(places, c.place(s, 2*k+1, face), c.place(s, 2*k+2, face.Other()))
 	}
 	return Layout{Scheme: s, Placements: places}, nil
-}
-
-// turnOver reverses a pile and reflects every layer in it.
-func turnOver(pile []layer, leftRight bool) []layer {
-	out := make([]layer, len(pile))
-	for i, c := range pile {
-		if leftRight {
-			c.flipX = !c.flipX
-		} else {
-			c.flipY = !c.flipY
-		}
-		out[len(pile)-1-i] = c
-	}
-	return out
-}
-
-func place(s Scheme, c layer, page int, side Side) Placement {
-	col := c.col
-	if side == Back {
-		col = s.Across - 1 - col
-	}
-	return Placement{Page: page, Side: side, Col: col, Row: c.row, Turned: c.flipY}
 }
