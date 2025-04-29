@@ -65,7 +65,7 @@ func TestParseSchemeWrittenOut(t *testing.T) {
 	if !reflect.DeepEqual(a.Grid(fold.Back), b.Grid(fold.Back)) {
 		t.Error("4x2 VHV should fold like an octavo")
 	}
-	s, err = fold.ParseScheme("8X4 vh v h v")
+	s, err = fold.ParseScheme("8X4 VH V H V")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -82,7 +82,7 @@ func TestParseSchemeRefuses(t *testing.T) {
 		"duodecimo": "not a known scheme",
 		"4by2 VHV":  "columns x rows",
 		"4xtwo VHV": "whole numbers",
-		"4x2 VHZ":   "not V or H",
+		"4x2 VHZ":   "not V, H, v or h",
 		"4x2 VH":    "leave 2x1",
 		"4x2 HHV":   "halves 1 rows",
 		"":          "not a known scheme",

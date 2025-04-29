@@ -52,7 +52,9 @@ func Lookup(name string) (Scheme, bool) {
 
 // ParseScheme reads a scheme by name, or written out as the grid and the
 // folds in order, such as "4x2 VHV": four cells across, two down, folded
-// vertically, then horizontally, then vertically again.
+// vertically, then horizontally, then vertically again. A capital V lays
+// the right half over the left and a small v the left over the right; a
+// capital H brings the top down and a small h the bottom up.
 func ParseScheme(text string) (Scheme, error) {
 	if s, ok := Lookup(text); ok {
 		return s, nil
@@ -71,15 +73,13 @@ func ParseScheme(text string) (Scheme, error) {
 		return Scheme{}, fmt.Errorf("scheme %q: %q is not a grid of whole numbers", text, grid)
 	}
 	s := Scheme{Name: strings.TrimSpace(text), Across: across, Down: down}
-	for _, r := range strings.ToUpper(strings.ReplaceAll(folds, " ", "")) {
-		switch r {
-		case 'V':
-			s.Folds = append(s.Folds, Vertical)
-		case 'H':
-			s.Folds = append(s.Folds, Horizontal)
-		default:
-			return Scheme{}, fmt.Errorf("scheme %q: fold %q is not V or H", text, r)
+	axes := map[rune]Axis{'V': Vertical, 'H': Horizontal, 'v': VerticalLeft, 'h': HorizontalUp}
+	for _, r := range strings.ReplaceAll(folds, " ", "") {
+		a, ok := axes[r]
+		if !ok {
+			return Scheme{}, fmt.Errorf("scheme %q: fold %q is not V, H, v or h", text, r)
 		}
+		s.Folds = append(s.Folds, a)
 	}
 	if err := s.Validate(); err != nil {
 		return Scheme{}, err

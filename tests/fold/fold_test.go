@@ -9,8 +9,10 @@ import (
 )
 
 var (
-	V = fold.Vertical
-	H = fold.Horizontal
+	V  = fold.Vertical
+	H  = fold.Horizontal
+	VL = fold.VerticalLeft
+	HU = fold.HorizontalUp
 )
 
 func scheme(across, down int, folds ...fold.Axis) fold.Scheme {
@@ -80,6 +82,11 @@ var valid = []fold.Scheme{
 	scheme(4, 4, H, V, H, V),
 	scheme(8, 4, V, H, V, H, V),
 	scheme(2, 8, H, H, H, V),
+	scheme(4, 2, VL, HU, VL),
+	scheme(4, 2, VL, H, V),
+	scheme(4, 4, HU, V, HU, VL),
+	scheme(2, 8, HU, H, HU, VL),
+	scheme(8, 4, VL, H, VL, HU, V),
 }
 
 func TestEveryPageOnceAndEveryCellTwice(t *testing.T) {
@@ -199,6 +206,8 @@ func TestValidate(t *testing.T) {
 		{scheme(4, 1, V), "leave 2x1"},
 		{scheme(2, 2, V, H), "must be vertical"},
 		{scheme(2, 1, fold.Axis(7)), "no direction"},
+		{scheme(2, 1, fold.Axis(-1)), "no direction"},
+		{scheme(2, 2, VL, HU), "must be vertical"},
 	}
 	for _, c := range cases {
 		err := c.s.Validate()

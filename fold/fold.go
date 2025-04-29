@@ -20,23 +20,52 @@ import (
 	"strings"
 )
 
-// Axis is the direction a fold line runs across the sheet.
+// Axis is the direction a fold line runs across the sheet, and which way
+// the folder lays the moving half.
 type Axis int
 
 const (
 	// Vertical folds run from head to foot and lay the right half over
-	// the left.
+	// the left. Written V.
 	Vertical Axis = iota
 	// Horizontal folds run from side to side and lay the top half down
-	// over the bottom.
+	// over the bottom. Written H.
 	Horizontal
+	// VerticalLeft folds run from head to foot and lay the left half over
+	// the right. Written v.
+	VerticalLeft
+	// HorizontalUp folds run from side to side and lay the bottom half up
+	// over the top. Written h.
+	HorizontalUp
 )
 
 func (a Axis) String() string {
-	if a == Horizontal {
+	switch a {
+	case Horizontal:
 		return "H"
+	case VerticalLeft:
+		return "v"
+	case HorizontalUp:
+		return "h"
 	}
 	return "V"
+}
+
+// Line is Vertical or Horizontal: the way the fold line runs, whichever
+// way the paper is laid.
+func (a Axis) Line() Axis {
+	switch a {
+	case VerticalLeft:
+		return Vertical
+	case HorizontalUp:
+		return Horizontal
+	}
+	return a
+}
+
+// lowMoves reports whether the left or top part is the one laid over.
+func (a Axis) lowMoves() bool {
+	return a == Horizontal || a == VerticalLeft
 }
 
 // Side is a side of the press sheet.
@@ -84,7 +113,7 @@ type Scheme struct {
 	// Across and Down count the page cells on the sheet.
 	Across, Down int
 	// Folds in the order the folder makes them. The last fold makes the
-	// spine, so it has to be Vertical.
+	// spine, so its line has to be vertical.
 	Folds []Axis
 }
 

@@ -20,7 +20,7 @@ func (c layer) up() Side {
 
 // reflect turns the layer over a fold line running along the axis.
 func (c layer) reflect(axis Axis) layer {
-	if axis == Vertical {
+	if axis.Line() == Vertical {
 		c.flipX = !c.flipX
 	} else {
 		c.flipY = !c.flipY
@@ -69,22 +69,22 @@ func newSheet(w, h int) *sheet {
 // across is the number of cells a fold along the axis halves, and what
 // they are called.
 func (s *sheet) across(axis Axis) (int, string) {
-	if axis == Vertical {
+	if axis.Line() == Vertical {
 		return s.w, "columns"
 	}
 	return s.h, "rows"
 }
 
-// fold halves the sheet. A vertical fold lays the right half over the
-// left; a horizontal one lays the top half down over the bottom.
+// fold halves the sheet, laying one half over the other as the axis says.
 func (s *sheet) fold(axis Axis) error {
 	n, name := s.across(axis)
 	if n%2 != 0 {
 		return fmt.Errorf("halves %d %s", n, name)
 	}
 	half := n / 2
+	vertical := axis.Line() == Vertical
 	next := &sheet{w: s.w, h: s.h}
-	if axis == Vertical {
+	if vertical {
 		next.w = half
 	} else {
 		next.h = half
@@ -95,29 +95,24 @@ func (s *sheet) fold(axis Axis) error {
 	for _, moving := range []bool{false, true} {
 		for r := 0; r < s.h; r++ {
 			for c := 0; c < s.w; c++ {
-				i := c
-				if axis == Horizontal {
-					i = r
+				// i is how far across the fold the cell is.
+				i := r
+				if vertical {
+					i = c
 				}
-				movesHere := i >= half
-				if axis == Horizontal {
-					movesHere = i < half
-				}
-				if movesHere != moving {
+				if (i < half == axis.lowMoves()) != moving {
 					continue
 				}
 				j := i
 				if moving {
 					j = n - 1 - i
 				}
-				if axis == Horizontal {
+				if axis.lowMoves() {
 					j -= half
 				}
-				nc, nr := c, r
-				if axis == Vertical {
-					nc = j
-				} else {
-					nr = j
+				nc, nr := c, j
+				if vertical {
+					nc, nr = j, r
 				}
 				p := s.piles[r*s.w+c]
 				if moving {
@@ -143,7 +138,7 @@ func simulate(s Scheme) (pile, error) {
 	}
 	sh := newSheet(s.Across, s.Down)
 	for i, f := range s.Folds {
-		if f != Vertical && f != Horizontal {
+		if f < Vertical || f > HorizontalUp {
 			return nil, fmt.Errorf("scheme %s: fold %d has no direction", s, i+1)
 		}
 		if err := sh.fold(f); err != nil {
@@ -153,10 +148,16 @@ func simulate(s Scheme) (pile, error) {
 	if sh.w != 1 || sh.h != 1 {
 		return nil, fmt.Errorf("scheme %s: the folds leave %dx%d cells, not one", s, sh.w, sh.h)
 	}
-	if s.Folds[len(s.Folds)-1] != Vertical {
+	last := s.Folds[len(s.Folds)-1]
+	if last.Line() != Vertical {
 		return nil, fmt.Errorf("scheme %s: the last fold makes the spine and must be vertical", s)
 	}
-	// The last fold was vertical, so the fold is on the right of the
-	// pile. Turn the whole pile over so the spine is on the left.
+	if last == VerticalLeft {
+		// The left half went over, so the fold is already on the left.
+		return sh.piles[0], nil
+	}
+	// The right half went over, leaving the fold on the right of the
+	// pile. Turn the whole pile over so the spine is on the left, the
+	// way a book is picked up.
 	return sh.piles[0].turnedOver(Vertical), nil
 }
