@@ -1,0 +1,109 @@
+Handbook of Method Ringing on Six Bells
+  188 pages, 138x216mm trimmed, gathered and bound
+  13 signatures: 11 of 16 (octavo, 4x2 VHV), 1 of 8 (quarto, 2x2 HV), 1 of 4 (folio, 2x1 V), 0 blank pages
+  sheet 640x900mm, grain along the height, sheetwise, 26 plates
+  block 564x444mm, bleed 3mm, gripper 10mm
+  trims head 3mm, foot 3mm, face 3mm, spine 0mm
+  text block 9.87mm thick on Bookwove 80 at 0.105mm a leaf
+
+signature A, pages 1-16, octavo, 4x2 VHV
+  outer (back)
+      5^   12^    9^    8^
+      4    13    16     1
+  inner (front)
+      7^   10^   11^    6^
+      2    15    14     3
+
+signature B, pages 17-32, octavo, 4x2 VHV
+  outer (back)
+     21^   28^   25^   24^
+     20    29    32    17
+  inner (front)
+     23^   26^   27^   22^
+     18    31    30    19
+
+signature C, pages 33-48, octavo, 4x2 VHV
+  outer (back)
+     37^   44^   41^   40^
+     36    45    48    33
+  inner (front)
+     39^   42^   43^   38^
+     34    47    46    35
+
+signature D, pages 49-64, octavo, 4x2 VHV
+  outer (back)
+     53^   60^   57^   56^
+     52    61    64    49
+  inner (front)
+     55^   58^   59^   54^
+     50    63    62    51
+
+signature E, pages 65-80, octavo, 4x2 VHV
+  outer (back)
+     69^   76^   73^   72^
+     68    77    80    65
+  inner (front)
+     71^   74^   75^   70^
+     66    79    78    67
+
+signature F, pages 81-96, octavo, 4x2 VHV
+  outer (back)
+     85^   92^   89^   88^
+     84    93    96    81
+  inner (front)
+     87^   90^   91^   86^
+     82    95    94    83
+
+signature G, pages 97-112, octavo, 4x2 VHV
+  outer (back)
+    101^  108^  105^  104^
+    100   109   112    97
+  inner (front)
+    103^  106^  107^  102^
+     98   111   110    99
+
+signature H, pages 113-128, octavo, 4x2 VHV
+  outer (back)
+    117^  124^  121^  120^
+    116   125   128   113
+  inner (front)
+    119^  122^  123^  118^
+    114   127   126   115
+
+signature I, pages 129-144, octavo, 4x2 VHV
+  outer (back)
+    133^  140^  137^  136^
+    132   141   144   129
+  inner (front)
+    135^  138^  139^  134^
+    130   143   142   131
+
+signature K, pages 145-160, octavo, 4x2 VHV
+  outer (back)
+    149^  156^  153^  152^
+    148   157   160   145
+  inner (front)
+    151^  154^  155^  150^
+    146   159   158   147
+
+signature L, pages 161-176, octavo, 4x2 VHV
+  outer (back)
+    165^  172^  169^  168^
+    164   173   176   161
+  inner (front)
+    167^  170^  171^  166^
+    162   175   174   163
+
+signature M, pages 177-184, quarto, 2x2 HV
+  outer (back)
+    181^  180^
+    184   177
+  inner (front)
+    179^  182^
+    178   183
+
+signature N, pages 185-188, folio, 2x1 V
+  outer (back)
+    188   185
+  inner (front)
+    186   187

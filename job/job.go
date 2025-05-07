@@ -38,8 +38,11 @@ type Job struct {
 	Pages   int
 	Binding book.Binding
 	Scheme  fold.Scheme
-	Method  press.Method
-	Spec    press.Spec
+	// Oddments are the smaller signatures the book may finish with.
+	Oddments []fold.Scheme
+	Blanks   book.Blanks
+	Method   press.Method
+	Spec     press.Spec
 	// Stock is the paper, with a zero caliper when the ticket does not
 	// say.
 	Stock paper.Stock
@@ -78,18 +81,20 @@ func length(raw value) (units.Length, error) {
 }
 
 type ticket struct {
-	Title   string `json:"title"`
-	Pages   int    `json:"pages"`
-	Trim    string `json:"trim"`
-	Binding string `json:"binding"`
-	Scheme  string `json:"scheme"`
-	Method  string `json:"method"`
-	Sheet   string `json:"sheet"`
-	Grain   string `json:"grain"`
-	Bleed   *value `json:"bleed"`
-	Gripper *value `json:"gripper"`
-	Creep   *value `json:"creep"`
-	Trims   struct {
+	Title    string   `json:"title"`
+	Pages    int      `json:"pages"`
+	Trim     string   `json:"trim"`
+	Binding  string   `json:"binding"`
+	Scheme   string   `json:"scheme"`
+	Oddments []string `json:"oddments"`
+	Blanks   string   `json:"blanks"`
+	Method   string   `json:"method"`
+	Sheet    string   `json:"sheet"`
+	Grain    string   `json:"grain"`
+	Bleed    *value   `json:"bleed"`
+	Gripper  *value   `json:"gripper"`
+	Creep    *value   `json:"creep"`
+	Trims    struct {
 		Head  *value `json:"head"`
 		Foot  *value `json:"foot"`
 		Face  *value `json:"face"`
@@ -271,6 +276,16 @@ func resolve(t *ticket) (*Job, error) {
 	if j.Scheme, err = fold.ParseScheme(schemeName); err != nil {
 		return nil, bad("scheme", err)
 	}
+	for i, name := range t.Oddments {
+		odd, err := fold.ParseScheme(name)
+		if err != nil {
+			return nil, bad(fmt.Sprintf("oddments[%d]", i), err)
+		}
+		j.Oddments = append(j.Oddments, odd)
+	}
+	if j.Blanks, err = book.ParseBlanks(t.Blanks); err != nil {
+		return nil, bad("blanks", err)
+	}
 	if j.Method, err = press.ParseMethod(t.Method); err != nil {
 		return nil, bad("method", err)
 	}
@@ -337,7 +352,11 @@ func (j *Job) creep(raw *value) error {
 		return nil
 	}
 	per := j.Scheme.Pages()
-	nested := (j.Pages + per - 1) / per
+	plan, err := j.Plan()
+	if err != nil {
+		return err
+	}
+	nested := len(plan.Signatures)
 	switch mode {
 	case "none":
 		return nil
@@ -356,7 +375,7 @@ func (j *Job) creep(raw *value) error {
 		return nil
 	}
 	j.Spec.Creep = units.Length(per/4) * j.Stock.Caliper
-	if thick := j.Stock.Thickness(nested * per); thick > SaddleLimit {
+	if thick := j.Stock.Thickness(plan.Total()); thick > SaddleLimit {
 		j.Warnings = append(j.Warnings, fmt.Sprintf("the book is %v thick; saddle stitching is usually kept under %v", thick, SaddleLimit))
 	}
 	return nil
@@ -405,7 +424,12 @@ func stock(t *ticket) (paper.Stock, error) {
 
 // Plan lays the book out in signatures.
 func (j *Job) Plan() (*book.Plan, error) {
-	return book.New(j.Pages, j.Scheme, j.Binding)
+	return book.Make(j.Pages, book.Options{
+		Scheme:   j.Scheme,
+		Oddments: j.Oddments,
+		Binding:  j.Binding,
+		Blanks:   j.Blanks,
+	})
 }
 
 // Impose plans the book and lays it out on press sheets.

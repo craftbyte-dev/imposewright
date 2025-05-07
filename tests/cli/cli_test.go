@@ -47,7 +47,7 @@ func ticket(name string) string {
 }
 
 func TestPlanGolden(t *testing.T) {
-	for _, name := range []string{"hedgerows", "parish-magazine", "pocket-guide"} {
+	for _, name := range []string{"hedgerows", "parish-magazine", "pocket-guide", "ringing-handbook"} {
 		t.Run(name, func(t *testing.T) {
 			r := run("", "plan", ticket(name))
 			if r.code != cli.OK || r.stderr != "" {

@@ -4,6 +4,7 @@
   "trim": "A4",
   "binding": "saddle-stitch",
   "scheme": "folio",
+  "blanks": "before-last",
   "sheet": "SRA3 landscape",
   "grain": "short",
   "stock": {"caliper": "4mil"}

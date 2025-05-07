@@ -27,9 +27,7 @@ func Text(w io.Writer, j *job.Job, plan *book.Plan, imp *press.Imposition) error
 	spec := imp.Spec
 	b.WriteString(title + "\n")
 	fmt.Fprintf(&b, "  %d pages, %v trimmed, %s\n", plan.Pages, spec.Trim, bindingName(plan.Binding))
-	per := j.Scheme.Pages()
-	fmt.Fprintf(&b, "  %s of %d (%s), %s\n",
-		count(len(plan.Signatures), "signature"), per, schemeName(j.Scheme), count(plan.Blanks(), "blank page"))
+	fmt.Fprintf(&b, "  %s, %s\n", signatures(plan), count(plan.Blanks(), "blank page"))
 	fmt.Fprintf(&b, "  sheet %v, grain %v, %v, %s",
 		spec.Sheet, spec.Grain, imp.Method, count(len(imp.Plates), "plate"))
 	if imp.Copies > 1 {
@@ -55,6 +53,9 @@ func Text(w io.Writer, j *job.Job, plan *book.Plan, imp *press.Imposition) error
 
 	for _, sig := range plan.Signatures {
 		fmt.Fprintf(&b, "\nsignature %s, pages %s", sig.Mark(), Ranges(sig.Pages))
+		if mixed(plan) {
+			fmt.Fprintf(&b, ", %s", schemeName(sig.Layout.Scheme))
+		}
 		if spec.Creep > 0 && plan.Binding == book.Nested {
 			fmt.Fprintf(&b, ", moved %v to the spine", spec.Creep*units.Length(sig.Index))
 		}
@@ -99,6 +100,43 @@ func writeGrid(b *strings.Builder, grid [][]int, width int) {
 		}
 		b.WriteString(strings.TrimRight("    "+strings.Join(cells, "  "), " ") + "\n")
 	}
+}
+
+// signatures sums up the plan's signatures: "12 signatures of 16
+// (octavo, 4x2 VHV)", or for a plan with oddments "13 signatures: 11 of
+// 16 (octavo, 4x2 VHV), 1 of 8 (quarto, 2x2 HV), 1 of 4 (folio, 2x1 V)".
+func signatures(plan *book.Plan) string {
+	type group struct {
+		scheme fold.Scheme
+		n      int
+	}
+	var groups []group
+	for _, sig := range plan.Signatures {
+		s := sig.Layout.Scheme
+		if len(groups) > 0 && groups[len(groups)-1].scheme.String() == s.String() {
+			groups[len(groups)-1].n++
+			continue
+		}
+		groups = append(groups, group{s, 1})
+	}
+	if len(groups) == 1 {
+		g := groups[0]
+		return fmt.Sprintf("%s of %d (%s)", count(g.n, "signature"), g.scheme.Pages(), schemeName(g.scheme))
+	}
+	parts := make([]string, len(groups))
+	for i, g := range groups {
+		parts[i] = fmt.Sprintf("%d of %d (%s)", g.n, g.scheme.Pages(), schemeName(g.scheme))
+	}
+	return fmt.Sprintf("%s: %s", count(len(plan.Signatures), "signature"), strings.Join(parts, ", "))
+}
+
+func mixed(plan *book.Plan) bool {
+	for _, sig := range plan.Signatures {
+		if sig.Layout.Scheme.String() != plan.Signatures[0].Layout.Scheme.String() {
+			return true
+		}
+	}
+	return false
 }
 
 func digits(n int) int {

@@ -188,7 +188,17 @@ func Impose(plan *book.Plan, spec Spec, method Method) (*Imposition, error) {
 		return nil, fmt.Errorf("%v: %w", method, err)
 	}
 	imp.Block = geo.block
+	// Oddments are folded differently and get their own geometry.
+	geos := map[string]geometry{layout.Scheme.String(): geo}
 	for _, sig := range plan.Signatures {
+		key := sig.Layout.Scheme.String()
+		geo, ok := geos[key]
+		if !ok {
+			if geo, err = measure(sig.Layout, spec, region, gripTop); err != nil {
+				return nil, fmt.Errorf("%v, signature %s: %w", method, sig.Mark(), err)
+			}
+			geos[key] = geo
+		}
 		creep := units.Length(0)
 		if plan.Binding == book.Nested {
 			creep = spec.Creep * units.Length(sig.Index)
