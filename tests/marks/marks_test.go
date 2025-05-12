@@ -94,7 +94,7 @@ func TestOctavoCropAndFoldMarks(t *testing.T) {
 		t.Errorf("horizontal fold marks at %v, want %v", got, want)
 	}
 	if len(set.Marks) != 24 {
-		t.Errorf("%d marks, want 16 crop and 8 fold", len(set.Marks))
+		t.Errorf("%d marks, want 16 crop and 8 fold, and no collation mark on the inner forme", len(set.Marks))
 	}
 }
 
@@ -102,6 +102,9 @@ func TestMarksSitOutsideTheBlock(t *testing.T) {
 	imp := impose(t, 16, "octavo", octavoSpec(), press.Sheetwise)
 	for _, plate := range imp.Plates {
 		for _, m := range marks.For(imp, plate, marks.DefaultStyle).Marks {
+			if m.Kind == marks.Collation {
+				continue
+			}
 			length := (m.X2 - m.X1) + (m.Y2 - m.Y1)
 			if !units.Near(length, 5) {
 				t.Errorf("mark %+v is %v long", m, length)
@@ -215,7 +218,7 @@ func TestWorkAndTumbleHasACutMark(t *testing.T) {
 }
 
 func TestKindString(t *testing.T) {
-	if marks.Crop.String() != "crop" || marks.Fold.String() != "fold" || marks.Cut.String() != "cut" {
+	if marks.Crop.String() != "crop" || marks.Fold.String() != "fold" || marks.Cut.String() != "cut" || marks.Collation.String() != "collation" {
 		t.Error("Kind.String")
 	}
 	if set := marks.For(&press.Imposition{}, press.Plate{}, marks.DefaultStyle); len(set.Marks) != 0 {

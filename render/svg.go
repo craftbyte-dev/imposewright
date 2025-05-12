@@ -39,6 +39,8 @@ func SVG(w io.Writer, title string, imp *press.Imposition, plate press.Plate) er
 		`.page{font:bold 24px sans-serif;text-anchor:middle;dominant-baseline:middle}` +
 		`.crop,.cut{stroke:#000;stroke-width:.1}` +
 		`.fold{stroke:#000;stroke-width:.1;stroke-dasharray:1 1}` +
+		`.collation{fill:#000}` +
+		`.sig{font:4px sans-serif;text-anchor:middle}` +
 		`</style>` + "\n")
 	fmt.Fprintf(&b, `<rect class="sheet" x="0" y="0" width="%s" height="%s"/>`+"\n", num(sheet.Width), num(sheet.Height))
 	grippers := []press.Rect{{X: 0, Y: sheet.Height - imp.Spec.Gripper, W: sheet.Width, H: imp.Spec.Gripper}}
@@ -76,8 +78,23 @@ func SVG(w io.Writer, title string, imp *press.Imposition, plate press.Plate) er
 	}
 	set := marks.For(imp, plate, marks.DefaultStyle)
 	for _, m := range set.Marks {
+		if m.Kind == marks.Collation {
+			rect(&b, "collation", press.Rect{X: m.X1, Y: m.Y1, W: m.X2 - m.X1, H: m.Y2 - m.Y1})
+			continue
+		}
 		fmt.Fprintf(&b, `<line class="%v" x1="%s" y1="%s" x2="%s" y2="%s"/>`+"\n",
 			m.Kind, num(m.X1), num(m.Y1), num(m.X2), num(m.Y2))
+	}
+	for _, l := range set.Labels {
+		turn := ""
+		if l.Turned {
+			turn = fmt.Sprintf(` transform="rotate(180 %s %s)"`, num(l.X), num(l.Y))
+		}
+		fmt.Fprintf(&b, `<text class="sig" x="%s" y="%s"%s>`, num(l.X), num(l.Y), turn)
+		if err := xml.EscapeText(&b, []byte(l.Text)); err != nil {
+			return err
+		}
+		b.WriteString("</text>\n")
 	}
 	b.WriteString("</svg>\n")
 	_, err := io.WriteString(w, b.String())

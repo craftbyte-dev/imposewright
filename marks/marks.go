@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"sort"
 
+	"github.com/craftbyte-dev/imposewright/book"
 	"github.com/craftbyte-dev/imposewright/fold"
 	"github.com/craftbyte-dev/imposewright/press"
 	"github.com/craftbyte-dev/imposewright/units"
@@ -22,16 +23,30 @@ const (
 	Fold
 	// Cut marks show where a two-up sheet is cut into its copies.
 	Cut
+	// Collation marks are solid blocks printed across the spine fold. On
+	// the gathered book block they step down the spine one signature at
+	// a time, so a signature missing, doubled or out of order breaks the
+	// staircase.
+	Collation
 )
 
 func (k Kind) String() string {
-	return [...]string{"crop", "fold", "cut"}[k]
+	return [...]string{"crop", "fold", "cut", "collation"}[k]
 }
 
-// Mark is a short straight line on one side of the sheet.
+// Mark is a short straight line on one side of the sheet, or for a
+// collation mark the rectangle with corners X1,Y1 and X2,Y2.
 type Mark struct {
 	Kind           Kind
 	X1, Y1, X2, Y2 units.Length
+}
+
+// Label is text printed on the plate: the signature letter at the foot of
+// the first page of each signature.
+type Label struct {
+	Text   string
+	X, Y   units.Length
+	Turned bool
 }
 
 // Style sets how the marks are drawn.
@@ -40,21 +55,38 @@ type Style struct {
 	Offset units.Length
 	// Length is how long a mark is.
 	Length units.Length
+	// CollationWidth is how far a collation mark reaches across the
+	// spine, CollationHeight how long it is down the spine, and
+	// CollationStart how far below the head the first one sits. Zero
+	// width leaves collation marks out.
+	CollationWidth, CollationHeight, CollationStart units.Length
+	// FootLabel is how far above the foot of the page the signature
+	// letter sits.
+	FootLabel units.Length
 }
 
 // DefaultStyle keeps the marks 2mm clear of the boxes, and so clear of
-// the bleed, and makes them 5mm long.
-var DefaultStyle = Style{Offset: 2, Length: 5}
-
-// MinLength is the shortest a mark can be clipped to before it is left out.
-const MinLength units.Length = 2
+// the bleed, and makes them 5mm long. Collation marks are 3mm by 6mm,
+// starting 6mm below the head.
+var DefaultStyle = Style{
+	Offset:          2,
+	Length:          5,
+	CollationWidth:  3,
+	CollationHeight: 6,
+	CollationStart:  6,
+	FootLabel:       6,
+}
 
 // Set is the marks for one plate.
 type Set struct {
-	Marks []Mark
+	Marks  []Mark
+	Labels []Label
 	// Warnings say which marks there was no room for.
 	Warnings []string
 }
+
+// MinLength is the shortest a mark can be clipped to before it is left out.
+const MinLength units.Length = 2
 
 // For works out the marks for a plate of the imposition.
 func For(imp *press.Imposition, plate press.Plate, style Style) Set {
@@ -101,6 +133,7 @@ func For(imp *press.Imposition, plate press.Plate, style Style) Set {
 	case press.WorkAndTumble:
 		dropped = append(dropped, area.down(&set, Cut, sheet.Height/2, all, style)...)
 	}
+	collate(&set, imp, plate, style)
 	seen := map[string]bool{}
 	for _, d := range dropped {
 		if !seen[d] {
@@ -208,4 +241,59 @@ func contains(vs []units.Length, v units.Length) bool {
 		}
 	}
 	return false
+}
+
+// collate adds the signature letter to the first page of the signature
+// and, for gathered work, the collation mark across the fold between its
+// first and last pages: the fold that ends up on the outside of the spine.
+func collate(set *Set, imp *press.Imposition, plate press.Plate, s Style) {
+	var first, last *press.Cell
+	size := 0
+	for i := range plate.Cells {
+		size = max(size, plate.Cells[i].SignaturePage)
+	}
+	for i := range plate.Cells {
+		c := &plate.Cells[i]
+		switch c.SignaturePage {
+		case 1:
+			first = c
+		case size:
+			last = c
+		}
+	}
+	if first == nil {
+		return
+	}
+	foot := first.Content.Y + first.Content.H - s.FootLabel
+	if first.Head == fold.Bottom {
+		foot = first.Content.Y + s.FootLabel
+	}
+	set.Labels = append(set.Labels, Label{
+		Text:   book.Mark(plate.Signature),
+		X:      first.Content.X + first.Content.W/2,
+		Y:      foot,
+		Turned: first.Turned,
+	})
+	if imp.Binding != book.Gathered || s.CollationWidth <= 0 || last == nil || last.Side != first.Side {
+		return
+	}
+	// The spine fold is the edge the two boxes share.
+	x := first.Box.X
+	if first.Spine == fold.Right {
+		x = first.Box.X + first.Box.W
+	}
+	steps := int((first.Trim.H - 2*s.CollationStart) / s.CollationHeight)
+	if steps < 1 {
+		return
+	}
+	down := s.CollationStart + s.CollationHeight*units.Length(plate.Signature%steps)
+	y := first.Trim.Y + down
+	if first.Head == fold.Bottom {
+		y = first.Trim.Y + first.Trim.H - down - s.CollationHeight
+	}
+	set.Marks = append(set.Marks, Mark{
+		Kind: Collation,
+		X1:   x - s.CollationWidth/2, Y1: y,
+		X2: x + s.CollationWidth/2, Y2: y + s.CollationHeight,
+	})
 }

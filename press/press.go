@@ -144,9 +144,10 @@ func ParseMethod(text string) (Method, error) {
 
 // Imposition is a book plan laid out on press sheets.
 type Imposition struct {
-	Spec   Spec
-	Method Method
-	Plates []Plate
+	Spec    Spec
+	Method  Method
+	Binding book.Binding
+	Plates  []Plate
 	// Block is the size of the area one signature's pages take up.
 	Block units.Size
 	// Copies is how many copies of a signature one sheet makes.
@@ -168,7 +169,7 @@ func Impose(plan *book.Plan, spec Spec, method Method) (*Imposition, error) {
 	layout := plan.Signatures[0].Layout
 	region := Rect{W: spec.Sheet.Width, H: spec.Sheet.Height}
 	gripTop := false
-	imp := &Imposition{Spec: spec, Method: method, Copies: 1, Warnings: grainWarnings(spec)}
+	imp := &Imposition{Spec: spec, Method: method, Binding: plan.Binding, Copies: 1, Warnings: grainWarnings(spec)}
 	switch method {
 	case Sheetwise:
 	case WorkAndTurn:
