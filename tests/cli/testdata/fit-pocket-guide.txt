@@ -1,0 +1,41 @@
+105x148mm pages on 450x320mm sheets, 64 pages to print
+
+  scheme                  method           sheet             pages a sheet  sheets a copy  use  grain
+* quarto, 2x2 HV          work and turn    450x320mm         16             4              86%  not given
+  octavo, 4x2 VHV         sheetwise        450x320mm         16             4              86%  not given
+  16pp-parallel, 4x2 HVV  sheetwise        450x320mm         16             4              86%  not given
+  folio, 2x1 V            work and turn    450x320mm         8              8              43%  not given
+  folio, 2x1 V            work and tumble  320x450mm turned  8              8              43%  not given
+  quarto, 2x2 HV          sheetwise        450x320mm         8              8              43%  not given
+  quarto, 2x2 HV          sheetwise        320x450mm turned  8              8              43%  not given
+  8pp-parallel, 4x1 VV    sheetwise        450x320mm         8              8              43%  not given
+  folio, 2x1 V            sheetwise        450x320mm         4              16             22%  not given
+  folio, 2x1 V            sheetwise        320x450mm turned  4              16             22%  not given
+
+does not fit:
+  folio, 2x1 V, sheet turned: work and turn: 2x1 V needs 216x154mm of the sheet but only 160x440mm is printable
+  folio, 2x1 V: work and tumble: 2x1 V needs 216x154mm of the sheet but only 450x150mm is printable
+  quarto, 2x2 HV, sheet turned: work and turn: 2x2 HV needs 216x308mm of the sheet but only 160x440mm is printable
+  quarto, 2x2 HV: work and tumble: 2x2 HV needs 216x308mm of the sheet but only 450x150mm is printable
+  quarto, 2x2 HV, sheet turned: work and tumble: 2x2 HV needs 216x308mm of the sheet but only 320x215mm is printable
+  8pp-parallel, 4x1 VV, sheet turned: sheetwise: 4x1 VV needs 432x154mm of the sheet but only 320x440mm is printable
+  8pp-parallel, 4x1 VV: work and turn: 4x1 VV needs 432x154mm of the sheet but only 225x310mm is printable
+  8pp-parallel, 4x1 VV, sheet turned: work and turn: 4x1 VV needs 432x154mm of the sheet but only 160x440mm is printable
+  8pp-parallel, 4x1 VV: work and tumble: 4x1 VV needs 432x154mm of the sheet but only 450x150mm is printable
+  8pp-parallel, 4x1 VV, sheet turned: work and tumble: 4x1 VV needs 432x154mm of the sheet but only 320x215mm is printable
+  octavo, 4x2 VHV, sheet turned: sheetwise: 4x2 VHV needs 432x308mm of the sheet but only 320x440mm is printable
+  octavo, 4x2 VHV: work and turn: 4x2 VHV needs 432x308mm of the sheet but only 225x310mm is printable
+  octavo, 4x2 VHV, sheet turned: work and turn: 4x2 VHV needs 432x308mm of the sheet but only 160x440mm is printable
+  octavo, 4x2 VHV: work and tumble: 4x2 VHV needs 432x308mm of the sheet but only 450x150mm is printable
+  octavo, 4x2 VHV, sheet turned: work and tumble: 4x2 VHV needs 432x308mm of the sheet but only 320x215mm is printable
+  16pp-parallel, 4x2 HVV, sheet turned: sheetwise: 4x2 HVV needs 432x308mm of the sheet but only 320x440mm is printable
+  16pp-parallel, 4x2 HVV: work and turn: 4x2 HVV needs 432x308mm of the sheet but only 225x310mm is printable
+  16pp-parallel, 4x2 HVV, sheet turned: work and turn: 4x2 HVV needs 432x308mm of the sheet but only 160x440mm is printable
+  16pp-parallel, 4x2 HVV: work and tumble: 4x2 HVV needs 432x308mm of the sheet but only 450x150mm is printable
+  16pp-parallel, 4x2 HVV, sheet turned: work and tumble: 4x2 HVV needs 432x308mm of the sheet but only 320x215mm is printable
+  sixteenmo, 4x4 HVHV: sheetwise: 4x4 HVHV needs 432x616mm of the sheet but only 450x310mm is printable
+  sixteenmo, 4x4 HVHV, sheet turned: sheetwise: 4x4 HVHV needs 432x616mm of the sheet but only 320x440mm is printable
+  sixteenmo, 4x4 HVHV: work and turn: 4x4 HVHV needs 432x616mm of the sheet but only 225x310mm is printable
+  sixteenmo, 4x4 HVHV, sheet turned: work and turn: 4x4 HVHV needs 432x616mm of the sheet but only 160x440mm is printable
+  sixteenmo, 4x4 HVHV: work and tumble: 4x4 HVHV needs 432x616mm of the sheet but only 450x150mm is printable
+  sixteenmo, 4x4 HVHV, sheet turned: work and tumble: 4x4 HVHV needs 432x616mm of the sheet but only 320x215mm is printable

@@ -11,6 +11,7 @@ import (
 	"strings"
 
 	"github.com/craftbyte-dev/imposewright/book"
+	"github.com/craftbyte-dev/imposewright/fit"
 	"github.com/craftbyte-dev/imposewright/fold"
 	"github.com/craftbyte-dev/imposewright/job"
 	"github.com/craftbyte-dev/imposewright/press"
@@ -36,6 +37,7 @@ commands:
   plan <ticket.json>   lay the job out and print the job sheet
   plate [-signature A] [-side front|back] [-o file.svg] <ticket.json>
                        draw one plate as an SVG proof
+  fit <ticket.json>    list the folds and press methods that fit the sheet
   schemes              list the folding schemes with their charts
   version              print the version
 
@@ -54,6 +56,8 @@ func Run(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 		return plan(rest, stdin, stdout, stderr)
 	case "plate":
 		return plate(rest, stdin, stdout, stderr)
+	case "fit":
+		return fitCommand(rest, stdin, stdout, stderr)
 	case "schemes":
 		return schemes(rest, stdout, stderr)
 	case "version", "--version", "-version":
@@ -187,6 +191,37 @@ func readTicket(name string, stdin io.Reader) (*job.Job, error) {
 	}
 	defer f.Close()
 	return job.Parse(f, name)
+}
+
+func fitCommand(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
+	fs := flag.NewFlagSet("fit", flag.ContinueOnError)
+	fs.SetOutput(stderr)
+	all := fs.Bool("all", false, "also list what does not fit, and why")
+	if err := fs.Parse(args); err != nil {
+		return Usage
+	}
+	if fs.NArg() != 1 {
+		fmt.Fprintln(stderr, "imposewright fit: give one ticket file")
+		return Usage
+	}
+	j, err := readTicket(fs.Arg(0), stdin)
+	if err != nil {
+		fmt.Fprintln(stderr, "imposewright:", err)
+		return Usage
+	}
+	res, err := fit.Find(j.Spec, j.Pages)
+	if err != nil {
+		fmt.Fprintln(stderr, "imposewright:", err)
+		return Failed
+	}
+	if err := render.Fit(stdout, j, res, *all); err != nil {
+		fmt.Fprintln(stderr, "imposewright:", err)
+		return Failed
+	}
+	if len(res.Options) == 0 {
+		return Failed
+	}
+	return OK
 }
 
 func schemes(args []string, stdout, stderr io.Writer) int {

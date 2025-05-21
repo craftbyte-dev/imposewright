@@ -1,0 +1,25 @@
+156x234mm pages on 720x1020mm sheets, 184 pages to print
+
+  scheme                  method           sheet              pages a sheet  sheets a copy  use  grain
+  octavo, 4x2 VHV         work and tumble  720x1020mm         32             6              80%  ok
+  16pp-parallel, 4x2 HVV  work and tumble  720x1020mm         32             6              80%  ok
+  sixteenmo, 4x4 HVHV     sheetwise        720x1020mm         32             6              80%  ok
+  quarto, 2x2 HV          work and turn    720x1020mm         16             11.5           40%  ok
+  quarto, 2x2 HV          work and tumble  720x1020mm         16             11.5           40%  ok
+  8pp-parallel, 4x1 VV    work and tumble  720x1020mm         16             11.5           40%  ok
+* octavo, 4x2 VHV         sheetwise        720x1020mm         16             12             40%  ok
+  16pp-parallel, 4x2 HVV  sheetwise        720x1020mm         16             12             40%  ok
+  folio, 2x1 V            work and turn    720x1020mm         8              23             20%  ok
+  folio, 2x1 V            work and tumble  720x1020mm         8              23             20%  ok
+  quarto, 2x2 HV          sheetwise        720x1020mm         8              23             20%  ok
+  8pp-parallel, 4x1 VV    sheetwise        720x1020mm         8              23             20%  ok
+  folio, 2x1 V            sheetwise        720x1020mm         4              46             10%  ok
+  quarto, 2x2 HV          work and turn    1020x720mm turned  16             11.5           40%  across the spine
+  8pp-parallel, 4x1 VV    work and tumble  1020x720mm turned  16             11.5           40%  across the spine
+  octavo, 4x2 VHV         sheetwise        1020x720mm turned  16             12             40%  across the spine
+  16pp-parallel, 4x2 HVV  sheetwise        1020x720mm turned  16             12             40%  across the spine
+  folio, 2x1 V            work and turn    1020x720mm turned  8              23             20%  across the spine
+  folio, 2x1 V            work and tumble  1020x720mm turned  8              23             20%  across the spine
+  quarto, 2x2 HV          sheetwise        1020x720mm turned  8              23             20%  across the spine
+  8pp-parallel, 4x1 VV    sheetwise        1020x720mm turned  8              23             20%  across the spine
+  folio, 2x1 V            sheetwise        1020x720mm turned  4              46             10%  across the spine
