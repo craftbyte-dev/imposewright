@@ -1,0 +1,10 @@
+cover for St Aldhelm Parish Magazine, Lent
+  saddle stitched, 16 pages
+  a saddle stitched cover has no flat spine: one score down the middle
+  flat size 426x303mm with 3mm bleed
+  from the left edge of the flat cover, outside face up:
+    bleed        0mm to 3mm      3mm wide
+    back cover   3mm to 213mm    210mm wide
+    front cover  213mm to 423mm  210mm wide
+    bleed        423mm to 426mm  3mm wide
+  scores at 213mm

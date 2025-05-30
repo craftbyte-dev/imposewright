@@ -11,6 +11,7 @@ import (
 	"strings"
 
 	"github.com/craftbyte-dev/imposewright/book"
+	"github.com/craftbyte-dev/imposewright/cover"
 	"github.com/craftbyte-dev/imposewright/fit"
 	"github.com/craftbyte-dev/imposewright/fold"
 	"github.com/craftbyte-dev/imposewright/job"
@@ -38,6 +39,7 @@ commands:
   plate [-signature A] [-side front|back] [-o file.svg] <ticket.json>
                        draw one plate as an SVG proof
   fit <ticket.json>    list the folds and press methods that fit the sheet
+  cover <ticket.json>  work out the flat cover, its spine and its scores
   schemes              list the folding schemes with their charts
   version              print the version
 
@@ -58,6 +60,8 @@ func Run(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 		return plate(rest, stdin, stdout, stderr)
 	case "fit":
 		return fitCommand(rest, stdin, stdout, stderr)
+	case "cover":
+		return coverCommand(rest, stdin, stdout, stderr)
 	case "schemes":
 		return schemes(rest, stdout, stderr)
 	case "version", "--version", "-version":
@@ -219,6 +223,46 @@ func fitCommand(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 		return Failed
 	}
 	if len(res.Options) == 0 {
+		return Failed
+	}
+	return OK
+}
+
+func coverCommand(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
+	fs := flag.NewFlagSet("cover", flag.ContinueOnError)
+	fs.SetOutput(stderr)
+	if err := fs.Parse(args); err != nil {
+		return Usage
+	}
+	if fs.NArg() != 1 {
+		fmt.Fprintln(stderr, "imposewright cover: give one ticket file")
+		return Usage
+	}
+	j, err := readTicket(fs.Arg(0), stdin)
+	if err != nil {
+		fmt.Fprintln(stderr, "imposewright:", err)
+		return Usage
+	}
+	p, err := j.Plan()
+	if err != nil {
+		fmt.Fprintln(stderr, "imposewright:", err)
+		return Failed
+	}
+	c, err := cover.Make(cover.Spec{
+		Binding:   j.Binding,
+		Trim:      j.Spec.Trim,
+		Bleed:     j.Spec.Bleed,
+		Pages:     p.Total(),
+		Stock:     j.Stock,
+		Allowance: j.CoverAllowance,
+		Hinge:     j.Hinge,
+	})
+	if err != nil {
+		fmt.Fprintln(stderr, "imposewright cover:", err)
+		return Failed
+	}
+	if err := render.Cover(stdout, j.Title, c); err != nil {
+		fmt.Fprintln(stderr, "imposewright:", err)
 		return Failed
 	}
 	return OK

@@ -1,0 +1,11 @@
+cover for Handbook of Method Ringing on Six Bells
+  flat spine, 188 pages on Bookwove 80 at 0.105mm a leaf
+  spine 10.37mm: text block 9.87mm and 0.5mm allowance
+  flat size 292.37x222mm with 3mm bleed
+  from the left edge of the flat cover, outside face up:
+    bleed        0mm to 3mm            3mm wide
+    back cover   3mm to 141mm          138mm wide
+    spine        141mm to 151.37mm     10.37mm wide
+    front cover  151.37mm to 289.37mm  138mm wide
+    bleed        289.37mm to 292.37mm  3mm wide
+  scores at 135mm, 141mm, 151.37mm, 157.37mm (hinges 6mm off the spine)

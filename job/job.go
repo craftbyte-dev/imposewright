@@ -46,6 +46,8 @@ type Job struct {
 	// Stock is the paper, with a zero caliper when the ticket does not
 	// say.
 	Stock paper.Stock
+	// CoverAllowance and Hinge shape the cover; see package cover.
+	CoverAllowance, Hinge units.Length
 	// Warnings are about the job rather than any one sheet.
 	Warnings []string
 }
@@ -100,6 +102,10 @@ type ticket struct {
 		Face  *value `json:"face"`
 		Spine *value `json:"spine"`
 	} `json:"trims"`
+	Cover struct {
+		Allowance *value `json:"allowance"`
+		Hinge     *value `json:"hinge"`
+	} `json:"cover"`
 	Stock *struct {
 		Name     string  `json:"name"`
 		Grammage float64 `json:"grammage"`
@@ -306,6 +312,8 @@ func resolve(t *ticket) (*Job, error) {
 		{"trims.foot", t.Trims.Foot, DefaultTrim, &j.Spec.Allowances.Foot},
 		{"trims.face", t.Trims.Face, DefaultTrim, &j.Spec.Allowances.Face},
 		{"trims.spine", t.Trims.Spine, grind, &j.Spec.Allowances.Spine},
+		{"cover.allowance", t.Cover.Allowance, 0.5, &j.CoverAllowance},
+		{"cover.hinge", t.Cover.Hinge, 6, &j.Hinge},
 	}
 	for _, l := range lengths {
 		*l.out = l.def

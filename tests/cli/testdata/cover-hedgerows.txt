@@ -1,0 +1,11 @@
+cover for Field Notes on Hedgerows
+  flat spine, 192 pages on Book Wove Cream 90 at 0.135mm a leaf
+  spine 13.46mm: text block 12.96mm and 0.5mm allowance
+  flat size 331.46x240mm with 3mm bleed
+  from the left edge of the flat cover, outside face up:
+    bleed        0mm to 3mm            3mm wide
+    back cover   3mm to 159mm          156mm wide
+    spine        159mm to 172.46mm     13.46mm wide
+    front cover  172.46mm to 328.46mm  156mm wide
+    bleed        328.46mm to 331.46mm  3mm wide
+  scores at 153mm, 159mm, 172.46mm, 178.46mm (hinges 6mm off the spine)
