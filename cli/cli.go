@@ -32,137 +32,178 @@ const (
 	Usage = 2
 )
 
-const usage = `usage: imposewright <command> [arguments]
+// command is one of the things imposewright does.
+type command struct {
+	name, args, summary string
+	// setup defines the command's flags and returns what to run once
+	// they are parsed.
+	setup func(fs *flag.FlagSet) func(e *env) error
+}
 
-commands:
-  plan <ticket.json>   lay the job out and print the job sheet
-  plate [-signature A] [-side front|back] [-o file.svg] <ticket.json>
-                       draw one plate as an SVG proof
-  fit <ticket.json>    list the folds and press methods that fit the sheet
-  cover <ticket.json>  work out the flat cover, its spine and its scores
-  schemes              list the folding schemes with their charts
-  version              print the version
+var commands []command
 
-A ticket of "-" is read from standard input.
-`
+func init() {
+	commands = []command{
+		{"plan", "<ticket.json>", "lay the job out and print the job sheet", planCommand},
+		{"plate", "[-signature A] [-side front|back] [-o file.svg] <ticket.json>", "draw one plate as an SVG proof", plateCommand},
+		{"fit", "[-all] <ticket.json>", "list the folds and press methods that fit the sheet", fitCommand},
+		{"cover", "<ticket.json>", "work out the flat cover, its spine and its scores", coverCommand},
+		{"schemes", "", "list the folding schemes with their charts", schemesCommand},
+	}
+}
+
+func usage() string {
+	var b strings.Builder
+	b.WriteString("usage: imposewright <command> [arguments]\n\ncommands:\n")
+	for _, c := range commands {
+		fmt.Fprintf(&b, "  %s\n      %s\n", strings.TrimSpace(c.name+" "+c.args), c.summary)
+	}
+	b.WriteString("  version\n      print the version\n\nA ticket of \"-\" is read from standard input.\n")
+	return b.String()
+}
 
 // Run runs the command line and returns the exit status.
 func Run(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 	if len(args) == 0 {
-		fmt.Fprint(stderr, usage)
+		fmt.Fprint(stderr, usage())
 		return Usage
 	}
-	cmd, rest := args[0], args[1:]
-	switch cmd {
-	case "plan":
-		return plan(rest, stdin, stdout, stderr)
-	case "plate":
-		return plate(rest, stdin, stdout, stderr)
-	case "fit":
-		return fitCommand(rest, stdin, stdout, stderr)
-	case "cover":
-		return coverCommand(rest, stdin, stdout, stderr)
-	case "schemes":
-		return schemes(rest, stdout, stderr)
+	name := args[0]
+	switch name {
 	case "version", "--version", "-version":
 		fmt.Fprintln(stdout, "imposewright", Version)
 		return OK
 	case "help", "-h", "--help", "-help":
-		fmt.Fprint(stdout, usage)
+		fmt.Fprint(stdout, usage())
 		return OK
 	}
-	fmt.Fprintf(stderr, "imposewright: unknown command %q\n\n%s", cmd, usage)
+	for _, c := range commands {
+		if c.name != name {
+			continue
+		}
+		fs := flag.NewFlagSet(name, flag.ContinueOnError)
+		fs.SetOutput(stderr)
+		run := c.setup(fs)
+		if err := fs.Parse(args[1:]); err != nil {
+			return Usage
+		}
+		err := run(&env{args: fs.Args(), stdin: stdin, stdout: stdout})
+		if err == nil {
+			return OK
+		}
+		var f *failure
+		if !errors.As(err, &f) {
+			f = &failure{code: Failed, err: err}
+		}
+		fmt.Fprintln(stderr, f.message(name))
+		return f.code
+	}
+	fmt.Fprintf(stderr, "imposewright: unknown command %q\n\n%s", name, usage())
 	return Usage
 }
 
-func plan(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
-	fs := flag.NewFlagSet("plan", flag.ContinueOnError)
-	fs.SetOutput(stderr)
-	if err := fs.Parse(args); err != nil {
-		return Usage
-	}
-	if fs.NArg() != 1 {
-		fmt.Fprintln(stderr, "imposewright plan: give one ticket file")
-		return Usage
-	}
-	j, err := readTicket(fs.Arg(0), stdin)
-	if err != nil {
-		fmt.Fprintln(stderr, "imposewright:", err)
-		return Usage
-	}
-	p, imp, err := j.Impose()
-	if err != nil {
-		fmt.Fprintln(stderr, "imposewright:", err)
-		return Failed
-	}
-	if err := render.Text(stdout, j, p, imp); err != nil {
-		fmt.Fprintln(stderr, "imposewright:", err)
-		return Failed
-	}
-	return OK
+// failure is an error with the exit status it ends the run with.
+type failure struct {
+	code int
+	err  error
+	// own is set for a problem with how the command was used, which is
+	// reported under the command's name.
+	own bool
 }
 
-func plate(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
-	fs := flag.NewFlagSet("plate", flag.ContinueOnError)
-	fs.SetOutput(stderr)
+func (f *failure) Error() string {
+	return f.err.Error()
+}
+
+func (f *failure) message(name string) string {
+	if f.own {
+		return "imposewright " + name + ": " + f.err.Error()
+	}
+	return "imposewright: " + f.err.Error()
+}
+
+// misuse is a mistake in the command's own arguments.
+func misuse(format string, args ...any) error {
+	return &failure{code: Usage, err: fmt.Errorf(format, args...), own: true}
+}
+
+// env is what a command runs with.
+type env struct {
+	args   []string
+	stdin  io.Reader
+	stdout io.Writer
+}
+
+// ticket reads the command's one ticket file argument.
+func (e *env) ticket() (*job.Job, error) {
+	if len(e.args) != 1 {
+		return nil, misuse("give one ticket file")
+	}
+	j, err := readTicket(e.args[0], e.stdin)
+	if err != nil {
+		return nil, &failure{code: Usage, err: err}
+	}
+	return j, nil
+}
+
+func planCommand(*flag.FlagSet) func(*env) error {
+	return func(e *env) error {
+		j, err := e.ticket()
+		if err != nil {
+			return err
+		}
+		p, imp, err := j.Impose()
+		if err != nil {
+			return err
+		}
+		return render.Text(e.stdout, j, p, imp)
+	}
+}
+
+func plateCommand(fs *flag.FlagSet) func(*env) error {
 	sigText := fs.String("signature", "A", "the signature, by its letter or its number from 1")
 	sideText := fs.String("side", "front", "the side of the sheet for sheetwise work: front or back")
 	out := fs.String("o", "", "write the SVG to this file instead of standard output")
-	if err := fs.Parse(args); err != nil {
-		return Usage
-	}
-	if fs.NArg() != 1 {
-		fmt.Fprintln(stderr, "imposewright plate: give one ticket file")
-		return Usage
-	}
-	j, err := readTicket(fs.Arg(0), stdin)
-	if err != nil {
-		fmt.Fprintln(stderr, "imposewright:", err)
-		return Usage
-	}
-	p, imp, err := j.Impose()
-	if err != nil {
-		fmt.Fprintln(stderr, "imposewright:", err)
-		return Failed
-	}
-	index, err := signatureIndex(*sigText, len(p.Signatures))
-	if err != nil {
-		fmt.Fprintln(stderr, "imposewright plate:", err)
-		return Usage
-	}
-	var side fold.Side
-	switch strings.ToLower(*sideText) {
-	case "front":
-		side = fold.Front
-	case "back":
-		side = fold.Back
-	default:
-		fmt.Fprintf(stderr, "imposewright plate: side %q: want front or back\n", *sideText)
-		return Usage
-	}
-	var chosen *press.Plate
-	for i := range imp.Plates {
-		pl := &imp.Plates[i]
-		if pl.Signature == index && (imp.Method != press.Sheetwise || pl.Side == side) {
-			chosen = pl
-			break
-		}
-	}
-	w := stdout
-	if *out != "" {
-		f, err := os.Create(*out)
+	return func(e *env) error {
+		j, err := e.ticket()
 		if err != nil {
-			fmt.Fprintln(stderr, "imposewright:", err)
-			return Failed
+			return err
 		}
-		defer f.Close()
-		w = f
+		p, imp, err := j.Impose()
+		if err != nil {
+			return err
+		}
+		index, err := signatureIndex(*sigText, len(p.Signatures))
+		if err != nil {
+			return misuse("%v", err)
+		}
+		var side fold.Side
+		switch strings.ToLower(*sideText) {
+		case "front":
+			side = fold.Front
+		case "back":
+			side = fold.Back
+		default:
+			return misuse("side %q: want front or back", *sideText)
+		}
+		var chosen press.Plate
+		for _, pl := range imp.Plates {
+			if pl.Signature == index && (imp.Method != press.Sheetwise || pl.Side == side) {
+				chosen = pl
+				break
+			}
+		}
+		w := e.stdout
+		if *out != "" {
+			f, err := os.Create(*out)
+			if err != nil {
+				return err
+			}
+			defer f.Close()
+			w = f
+		}
+		return render.SVG(w, j.Title, imp, chosen)
 	}
-	if err := render.SVG(w, j.Title, imp, *chosen); err != nil {
-		fmt.Fprintln(stderr, "imposewright:", err)
-		return Failed
-	}
-	return OK
 }
 
 // signatureIndex reads a signature by its letter, such as "C" or "aa", or
@@ -182,6 +223,75 @@ func signatureIndex(text string, count int) (int, error) {
 	return 0, fmt.Errorf("signature %q: the book's signatures run from A to %s", text, book.Mark(count-1))
 }
 
+func fitCommand(fs *flag.FlagSet) func(*env) error {
+	all := fs.Bool("all", false, "also list what does not fit, and why")
+	return func(e *env) error {
+		j, err := e.ticket()
+		if err != nil {
+			return err
+		}
+		res, err := fit.Find(j.Spec, j.Pages)
+		if err != nil {
+			return err
+		}
+		if err := render.Fit(e.stdout, j, res, *all); err != nil {
+			return err
+		}
+		if len(res.Options) == 0 {
+			return errors.New("the pages do not fit the sheet either way round")
+		}
+		return nil
+	}
+}
+
+func coverCommand(*flag.FlagSet) func(*env) error {
+	return func(e *env) error {
+		j, err := e.ticket()
+		if err != nil {
+			return err
+		}
+		p, err := j.Plan()
+		if err != nil {
+			return err
+		}
+		c, err := cover.Make(cover.Spec{
+			Binding:   j.Binding,
+			Trim:      j.Spec.Trim,
+			Bleed:     j.Spec.Bleed,
+			Pages:     p.Total(),
+			Stock:     j.Stock,
+			Allowance: j.CoverAllowance,
+			Hinge:     j.Hinge,
+		})
+		if err != nil {
+			return err
+		}
+		return render.Cover(e.stdout, j.Title, c)
+	}
+}
+
+func schemesCommand(*flag.FlagSet) func(*env) error {
+	return func(e *env) error {
+		if len(e.args) > 0 {
+			return misuse("takes no arguments")
+		}
+		var b strings.Builder
+		for i, s := range fold.Schemes() {
+			layout, err := fold.Fold(s)
+			if err != nil {
+				return err
+			}
+			if i > 0 {
+				b.WriteString("\n")
+			}
+			title, chart, _ := strings.Cut(layout.Chart(), "\n")
+			fmt.Fprintf(&b, "%s, folded %s\n%s", title, s, chart)
+		}
+		_, err := io.WriteString(e.stdout, b.String())
+		return err
+	}
+}
+
 func readTicket(name string, stdin io.Reader) (*job.Job, error) {
 	if name == "-" {
 		return job.Parse(stdin, "stdin")
@@ -195,97 +305,4 @@ func readTicket(name string, stdin io.Reader) (*job.Job, error) {
 	}
 	defer f.Close()
 	return job.Parse(f, name)
-}
-
-func fitCommand(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
-	fs := flag.NewFlagSet("fit", flag.ContinueOnError)
-	fs.SetOutput(stderr)
-	all := fs.Bool("all", false, "also list what does not fit, and why")
-	if err := fs.Parse(args); err != nil {
-		return Usage
-	}
-	if fs.NArg() != 1 {
-		fmt.Fprintln(stderr, "imposewright fit: give one ticket file")
-		return Usage
-	}
-	j, err := readTicket(fs.Arg(0), stdin)
-	if err != nil {
-		fmt.Fprintln(stderr, "imposewright:", err)
-		return Usage
-	}
-	res, err := fit.Find(j.Spec, j.Pages)
-	if err != nil {
-		fmt.Fprintln(stderr, "imposewright:", err)
-		return Failed
-	}
-	if err := render.Fit(stdout, j, res, *all); err != nil {
-		fmt.Fprintln(stderr, "imposewright:", err)
-		return Failed
-	}
-	if len(res.Options) == 0 {
-		return Failed
-	}
-	return OK
-}
-
-func coverCommand(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
-	fs := flag.NewFlagSet("cover", flag.ContinueOnError)
-	fs.SetOutput(stderr)
-	if err := fs.Parse(args); err != nil {
-		return Usage
-	}
-	if fs.NArg() != 1 {
-		fmt.Fprintln(stderr, "imposewright cover: give one ticket file")
-		return Usage
-	}
-	j, err := readTicket(fs.Arg(0), stdin)
-	if err != nil {
-		fmt.Fprintln(stderr, "imposewright:", err)
-		return Usage
-	}
-	p, err := j.Plan()
-	if err != nil {
-		fmt.Fprintln(stderr, "imposewright:", err)
-		return Failed
-	}
-	c, err := cover.Make(cover.Spec{
-		Binding:   j.Binding,
-		Trim:      j.Spec.Trim,
-		Bleed:     j.Spec.Bleed,
-		Pages:     p.Total(),
-		Stock:     j.Stock,
-		Allowance: j.CoverAllowance,
-		Hinge:     j.Hinge,
-	})
-	if err != nil {
-		fmt.Fprintln(stderr, "imposewright cover:", err)
-		return Failed
-	}
-	if err := render.Cover(stdout, j.Title, c); err != nil {
-		fmt.Fprintln(stderr, "imposewright:", err)
-		return Failed
-	}
-	return OK
-}
-
-func schemes(args []string, stdout, stderr io.Writer) int {
-	if len(args) > 0 {
-		fmt.Fprintln(stderr, "imposewright schemes: takes no arguments")
-		return Usage
-	}
-	var b strings.Builder
-	for i, s := range fold.Schemes() {
-		layout, err := fold.Fold(s)
-		if err != nil {
-			fmt.Fprintln(stderr, "imposewright:", err)
-			return Failed
-		}
-		if i > 0 {
-			b.WriteString("\n")
-		}
-		title, chart, _ := strings.Cut(layout.Chart(), "\n")
-		fmt.Fprintf(&b, "%s, folded %s\n%s", title, s, chart)
-	}
-	fmt.Fprint(stdout, b.String())
-	return OK
 }

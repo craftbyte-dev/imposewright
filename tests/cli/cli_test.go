@@ -126,4 +126,13 @@ func TestVersionAndHelp(t *testing.T) {
 			t.Errorf("%s: %d %q", arg, r.code, r.stdout)
 		}
 	}
+	help := run("", "help").stdout
+	for _, cmd := range []string{"plan <ticket.json>", "plate [-signature A]", "fit [-all]", "cover <ticket.json>", "schemes\n", "version\n"} {
+		if !strings.Contains(help, "  "+cmd) {
+			t.Errorf("help does not list %q:\n%s", cmd, help)
+		}
+	}
+	if !strings.Contains(run("", "fit", ticket("nothing-fits")).stderr, "do not fit the sheet either way round") {
+		t.Error("fit should say why it failed when nothing fits")
+	}
 }
