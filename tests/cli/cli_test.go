@@ -127,12 +127,27 @@ func TestVersionAndHelp(t *testing.T) {
 		}
 	}
 	help := run("", "help").stdout
-	for _, cmd := range []string{"plan <ticket.json>", "plate [-signature A]", "fit [-all]", "cover <ticket.json>", "schemes\n", "version\n"} {
+	for _, cmd := range []string{"plan [-format text|json|csv] <ticket.json>", "plate [-signature A]", "fit [-all]", "cover <ticket.json>", "schemes\n", "version\n"} {
 		if !strings.Contains(help, "  "+cmd) {
 			t.Errorf("help does not list %q:\n%s", cmd, help)
 		}
 	}
 	if !strings.Contains(run("", "fit", ticket("nothing-fits")).stderr, "do not fit the sheet either way round") {
 		t.Error("fit should say why it failed when nothing fits")
+	}
+}
+
+func TestPlanFormats(t *testing.T) {
+	j := run("", "plan", "-format", "json", ticket("hedgerows"))
+	if j.code != cli.OK || !strings.HasPrefix(j.stdout, "{\n  \"title\": \"Field Notes on Hedgerows\"") {
+		t.Errorf("json: exit %d, %.60q", j.code, j.stdout)
+	}
+	c := run("", "plan", "-format", "csv", ticket("hedgerows"))
+	if c.code != cli.OK || strings.Count(c.stdout, "\n") != 1+12*16 {
+		t.Errorf("csv: exit %d, %d lines", c.code, strings.Count(c.stdout, "\n"))
+	}
+	bad := run("", "plan", "-format", "xml", ticket("hedgerows"))
+	if bad.code != cli.Usage || !strings.Contains(bad.stderr, `imposewright plan: format "xml": want text, json or csv`) {
+		t.Errorf("xml: exit %d, %q", bad.code, bad.stderr)
 	}
 }

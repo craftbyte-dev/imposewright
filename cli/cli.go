@@ -44,7 +44,7 @@ var commands []command
 
 func init() {
 	commands = []command{
-		{"plan", "<ticket.json>", "lay the job out and print the job sheet", planCommand},
+		{"plan", "[-format text|json|csv] <ticket.json>", "lay the job out and print the job sheet", planCommand},
 		{"plate", "[-signature A] [-side front|back] [-o file.svg] <ticket.json>", "draw one plate as an SVG proof", plateCommand},
 		{"fit", "[-all] <ticket.json>", "list the folds and press methods that fit the sheet", fitCommand},
 		{"cover", "<ticket.json>", "work out the flat cover, its spine and its scores", coverCommand},
@@ -146,8 +146,14 @@ func (e *env) ticket() (*job.Job, error) {
 	return j, nil
 }
 
-func planCommand(*flag.FlagSet) func(*env) error {
+func planCommand(fs *flag.FlagSet) func(*env) error {
+	format := fs.String("format", "text", "text for the job sheet, json or csv for other programs")
 	return func(e *env) error {
+		switch *format {
+		case "text", "json", "csv":
+		default:
+			return misuse("format %q: want text, json or csv", *format)
+		}
 		j, err := e.ticket()
 		if err != nil {
 			return err
@@ -155,6 +161,12 @@ func planCommand(*flag.FlagSet) func(*env) error {
 		p, imp, err := j.Impose()
 		if err != nil {
 			return err
+		}
+		switch *format {
+		case "json":
+			return render.JSON(e.stdout, j, p, imp)
+		case "csv":
+			return render.CSV(e.stdout, p, imp)
 		}
 		return render.Text(e.stdout, j, p, imp)
 	}
