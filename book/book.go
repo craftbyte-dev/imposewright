@@ -105,6 +105,11 @@ func ParseBlanks(text string) (Blanks, error) {
 	return 0, fmt.Errorf("blanks %q: want end or before-last", text)
 }
 
+// MaxPages is the longest book a plan will lay out. Bibles run to about
+// two thousand pages; this leaves room for any book while keeping a
+// mistyped page count from filling memory.
+const MaxPages = 20_000
+
 // Options are the choices that shape a plan.
 type Options struct {
 	// Scheme is the signature most of the book is printed in.
@@ -129,6 +134,9 @@ func New(pages int, scheme fold.Scheme, binding Binding) (*Plan, error) {
 func Make(pages int, opts Options) (*Plan, error) {
 	if pages < 1 {
 		return nil, fmt.Errorf("a book needs at least one page, got %d", pages)
+	}
+	if pages > MaxPages {
+		return nil, fmt.Errorf("%d pages is more than the %d a plan can hold", pages, MaxPages)
 	}
 	if opts.Binding != Gathered && opts.Binding != Nested {
 		return nil, fmt.Errorf("unknown binding %d", opts.Binding)

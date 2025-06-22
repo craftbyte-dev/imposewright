@@ -247,8 +247,8 @@ func bad(field string, err error) error {
 
 func resolve(t *ticket) (*Job, error) {
 	j := &Job{Title: t.Title, Pages: t.Pages}
-	if t.Pages < 1 {
-		return nil, bad("pages", fmt.Errorf("a book needs at least one page, got %d", t.Pages))
+	if t.Pages < 1 || t.Pages > book.MaxPages {
+		return nil, bad("pages", fmt.Errorf("a book needs from 1 to %d pages, got %d", book.MaxPages, t.Pages))
 	}
 	if t.Trim == "" {
 		return nil, bad("trim", errors.New("the trimmed page size is missing"))

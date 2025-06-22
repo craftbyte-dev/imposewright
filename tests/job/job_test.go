@@ -144,19 +144,20 @@ func TestUnknownKeyIsFoundNotItsValue(t *testing.T) {
 func TestBadValuesAreNamedByField(t *testing.T) {
 	base := `"pages": 16, "trim": "A5", "sheet": "SRA2"`
 	cases := map[string]string{
-		`{"trim": "A5", "sheet": "SRA2"}`:               "pages: a book needs at least one page",
-		`{"pages": 16, "sheet": "SRA2"}`:                "trim: the trimmed page size is missing",
-		`{"pages": 16, "trim": "A5"}`:                   "sheet: the press sheet size is missing",
-		`{"pages": 16, "trim": "A55", "sheet": "SRA2"}`: "trim: size",
-		`{"pages": 16, "trim": "A5", "sheet": "SRA22"}`: "sheet: size",
-		`{` + base + `, "grain": "sideways"}`:           "grain:",
-		`{` + base + `, "binding": "spiral"}`:           "binding:",
-		`{` + base + `, "scheme": "duodecimo"}`:         "scheme:",
-		`{` + base + `, "method": "perfecting"}`:        "method:",
-		`{` + base + `, "bleed": true}`:                 `bleed: want a length such as "3mm", got true`,
-		`{` + base + `, "trims": {"head": "3"}}`:        `trims.head: length "3" has no unit`,
-		`{` + base + `, "gripper": "-2mm"}`:             "gripper:",
-		`{` + base + `, "bleed": "5mm"}`:                "needs at least that much",
+		`{"trim": "A5", "sheet": "SRA2"}`:                    "pages: a book needs from 1 to 20000 pages, got 0",
+		`{"pages": 99999999, "trim": "A5", "sheet": "SRA2"}`: "pages: a book needs from 1 to 20000 pages",
+		`{"pages": 16, "sheet": "SRA2"}`:                     "trim: the trimmed page size is missing",
+		`{"pages": 16, "trim": "A5"}`:                        "sheet: the press sheet size is missing",
+		`{"pages": 16, "trim": "A55", "sheet": "SRA2"}`:      "trim: size",
+		`{"pages": 16, "trim": "A5", "sheet": "SRA22"}`:      "sheet: size",
+		`{` + base + `, "grain": "sideways"}`:                "grain:",
+		`{` + base + `, "binding": "spiral"}`:                "binding:",
+		`{` + base + `, "scheme": "duodecimo"}`:              "scheme:",
+		`{` + base + `, "method": "perfecting"}`:             "method:",
+		`{` + base + `, "bleed": true}`:                      `bleed: want a length such as "3mm", got true`,
+		`{` + base + `, "trims": {"head": "3"}}`:             `trims.head: length "3" has no unit`,
+		`{` + base + `, "gripper": "-2mm"}`:                  "gripper:",
+		`{` + base + `, "bleed": "5mm"}`:                     "needs at least that much",
 	}
 	for in, want := range cases {
 		_, err := job.Parse(strings.NewReader(in), "ticket.json")

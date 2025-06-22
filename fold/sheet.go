@@ -2,6 +2,10 @@ package fold
 
 import "fmt"
 
+// MaxCells is the most pages a side a scheme can have: a 128 page
+// signature, twice what folding machines make.
+const MaxCells = 64
+
 // layer is one cell of the sheet somewhere in the folded pile.
 type layer struct {
 	col, row int
@@ -132,6 +136,9 @@ func (s *sheet) fold(axis Axis) error {
 func simulate(s Scheme) (pile, error) {
 	if s.Across < 1 || s.Down < 1 {
 		return nil, fmt.Errorf("scheme %s: the sheet needs at least one cell each way", s)
+	}
+	if s.Across*s.Down > MaxCells || s.Across > MaxCells || s.Down > MaxCells {
+		return nil, fmt.Errorf("scheme %s: no folder takes more than %d pages a side", s, MaxCells)
 	}
 	if len(s.Folds) == 0 {
 		return nil, fmt.Errorf("scheme %s: a signature needs at least one fold", s)

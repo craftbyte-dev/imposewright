@@ -32,17 +32,21 @@ jobs:
         run: go run honnef.co/go/tools/cmd/staticcheck@2024.1.1 ./...
 
   test:
-    name: tests on ${{ matrix.os }}
+    name: tests on ${{ matrix.os }} go ${{ matrix.go }}
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
       matrix:
         os: [ubuntu-24.04, windows-2022, macos-latest]
+        go: ["1.23.5"]
+        include:
+          - os: ubuntu-24.04
+            go: "1.24.0"
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-go@v5
         with:
-          go-version: "1.23.5"
+          go-version: ${{ matrix.go }}
           cache: false
       - name: build
         run: go build ./...
@@ -66,3 +70,22 @@ jobs:
           total=$(go tool cover -func=coverage.out | awk '/^total:/ {sub("%", "", $3); print $3}')
           echo "total coverage $total%"
           awk -v t="$total" 'BEGIN { exit !(t >= 90) }'
+
+  fuzz:
+    name: fuzz the parsers
+    runs-on: ubuntu-24.04
+    needs: test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.23.5"
+          cache: false
+      - name: lengths
+        run: go test ./tests/units -run '^$' -fuzz '^FuzzParseLength$' -fuzztime 20s
+      - name: sizes
+        run: go test ./tests/units -run '^$' -fuzz '^FuzzParseSize$' -fuzztime 20s
+      - name: schemes
+        run: go test ./tests/fold -run '^$' -fuzz '^FuzzParseScheme$' -fuzztime 20s
+      - name: tickets
+        run: go test ./tests/job -run '^$' -fuzz '^FuzzParse$' -fuzztime 30s

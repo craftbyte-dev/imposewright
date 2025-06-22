@@ -171,3 +171,13 @@ func TestParseBlanks(t *testing.T) {
 		t.Errorf("ParseBlanks(middle) = %v", err)
 	}
 }
+
+func TestTooManyPages(t *testing.T) {
+	_, err := book.Make(book.MaxPages+1, book.Options{Scheme: lookup(t, "octavo")})
+	if err == nil || !strings.Contains(err.Error(), "more than the 20000") {
+		t.Errorf("Make(%d) = %v", book.MaxPages+1, err)
+	}
+	if _, err := book.Make(book.MaxPages, book.Options{Scheme: lookup(t, "sixteenmo")}); err != nil {
+		t.Errorf("Make(%d): %v", book.MaxPages, err)
+	}
+}

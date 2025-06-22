@@ -26,6 +26,10 @@ const (
 // thousandth of a millimetre is far below anything a guillotine can cut.
 const Epsilon Length = 0.001
 
+// Longest is the longest length the parsers accept: a hundred metres is
+// well past any press sheet or web.
+const Longest Length = 100_000
+
 // Near reports whether a and b are within Epsilon of each other.
 func Near(a, b Length) bool {
 	return math.Abs(float64(a-b)) <= float64(Epsilon)
@@ -47,11 +51,7 @@ var suffixes = []struct {
 // "1/8in", "8-1/2in", "9pt" or "12p6" (12 picas and 6 points).
 // Negative lengths are refused.
 func ParseLength(s string) (Length, error) {
-	v, unit, err := parseLength(s, 0)
-	if err != nil {
-		return 0, err
-	}
-	return Length(v) * unit, nil
+	return ParseLengthIn(s, 0)
 }
 
 // ParseLengthIn reads a length, taking a bare number to be in the given unit.
@@ -60,7 +60,13 @@ func ParseLengthIn(s string, unit Length) (Length, error) {
 	if err != nil {
 		return 0, err
 	}
-	return Length(v) * u, nil
+	// A number that fits a float64 can still overflow once it is turned
+	// into millimetres.
+	l := Length(v) * u
+	if l > Longest {
+		return 0, fmt.Errorf("length %q is longer than %v", s, Longest)
+	}
+	return l, nil
 }
 
 func parseLength(s string, fallback Length) (float64, Length, error) {
