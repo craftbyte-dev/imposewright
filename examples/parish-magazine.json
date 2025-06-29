@@ -1,0 +1,12 @@
+{
+  "title": "St Aldhelm Parish Magazine, Advent",
+  "pages": 22,
+  "trim": "A5",
+  "binding": "saddle-stitch",
+  "scheme": "folio",
+  "blanks": "before-last",
+  "sheet": "SRA3 landscape",
+  "grain": "short",
+  "gripper": "10mm",
+  "stock": {"name": "Silk 115", "caliper": "105um"}
+}

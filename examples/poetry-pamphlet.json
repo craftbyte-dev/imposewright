@@ -1,0 +1,12 @@
+{
+  "title": "Salt Marsh, Low Water",
+  "pages": 28,
+  "trim": "140x210mm",
+  "binding": "saddle-stitch",
+  "scheme": "quarto",
+  "blanks": "before-last",
+  "sheet": "SRA2 landscape",
+  "grain": "short",
+  "creep": "0.3mm",
+  "stock": {"name": "Arcoset 120", "grammage": 120, "bulk": 1.2}
+}

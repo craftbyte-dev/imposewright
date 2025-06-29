@@ -1,0 +1,15 @@
+{
+  "title": "Drove Roads of the Southern Uplands",
+  "pages": 312,
+  "trim": "royal octavo",
+  "binding": "perfect",
+  "scheme": "octavo",
+  "method": "work-and-tumble",
+  "sheet": "720x1020mm",
+  "grain": "long",
+  "bleed": "3mm",
+  "gripper": "12mm",
+  "trims": {"head": "3mm", "foot": "4mm", "face": "3mm", "spine": "3mm"},
+  "stock": {"name": "Holmen Book Cream 80", "grammage": 80, "bulk": 1.6},
+  "cover": {"allowance": "0.5mm", "hinge": "6mm"}
+}

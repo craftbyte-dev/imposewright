@@ -1,0 +1,11 @@
+{
+  "title": "Handbook of Method Ringing on Six Bells",
+  "pages": 188,
+  "trim": "demy octavo",
+  "binding": "sewn",
+  "scheme": "octavo",
+  "oddments": ["quarto", "folio"],
+  "sheet": "640x900mm",
+  "grain": "long",
+  "stock": {"name": "Bookwove 80", "caliper": "105um"}
+}
