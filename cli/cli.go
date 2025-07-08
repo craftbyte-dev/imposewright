@@ -20,7 +20,7 @@ import (
 )
 
 // Version is the release the command reports.
-const Version = "0.1.0"
+const Version = "0.2.0"
 
 // Exit statuses.
 const (
@@ -48,6 +48,7 @@ func init() {
 		{"plate", "[-signature A] [-side front|back] [-o file.svg] <ticket.json>", "draw one plate as an SVG proof", plateCommand},
 		{"fit", "[-all] <ticket.json>", "list the folds and press methods that fit the sheet", fitCommand},
 		{"cover", "<ticket.json>", "work out the flat cover, its spine and its scores", coverCommand},
+		{"pages", "<ticket.json>", "suggest page counts that leave no blank pages", pagesCommand},
 		{"schemes", "", "list the folding schemes with their charts", schemesCommand},
 	}
 }
@@ -279,6 +280,25 @@ func coverCommand(*flag.FlagSet) func(*env) error {
 			return err
 		}
 		return render.Cover(e.stdout, j.Title, c)
+	}
+}
+
+func pagesCommand(*flag.FlagSet) func(*env) error {
+	return func(e *env) error {
+		j, err := e.ticket()
+		if err != nil {
+			return err
+		}
+		a, err := book.Advise(j.Pages, book.Options{
+			Scheme:   j.Scheme,
+			Oddments: j.Oddments,
+			Binding:  j.Binding,
+			Blanks:   j.Blanks,
+		})
+		if err != nil {
+			return err
+		}
+		return render.Pages(e.stdout, j.Title, a, j.Scheme.Pages())
 	}
 }
 

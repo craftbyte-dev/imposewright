@@ -127,7 +127,7 @@ func TestVersionAndHelp(t *testing.T) {
 		}
 	}
 	help := run("", "help").stdout
-	for _, cmd := range []string{"plan [-format text|json|csv] <ticket.json>", "plate [-signature A]", "fit [-all]", "cover <ticket.json>", "schemes\n", "version\n"} {
+	for _, cmd := range []string{"plan [-format text|json|csv] <ticket.json>", "plate [-signature A]", "fit [-all]", "cover <ticket.json>", "pages <ticket.json>", "schemes\n", "version\n"} {
 		if !strings.Contains(help, "  "+cmd) {
 			t.Errorf("help does not list %q:\n%s", cmd, help)
 		}

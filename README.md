@@ -35,6 +35,8 @@ the marks the press room and bindery need, and the cover.
   direction, pages a sheet and how much of the sheet ends up as book.
 - **Cover.** The flat cover with its spine width from the text block,
   panels, bleed and hinge scores.
+- **Page counts.** The nearest page counts that fill whole signatures, for
+  the conversation with the publisher about losing or adding a few pages.
 - **Paper.** Caliper from grammage and bulk, from pages per inch, or given
   in microns, mils or caliper points (a thousandth of an inch, not the
   typesetter's point).
@@ -47,6 +49,7 @@ imposewright plan -format json examples/monograph.json
 imposewright plate -signature C -side back -o c-back.svg examples/monograph.json
 imposewright fit -all examples/pocket-guide.json
 imposewright cover examples/monograph.json
+imposewright pages examples/monograph.json
 imposewright schemes
 ```
 
